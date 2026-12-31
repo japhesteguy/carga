@@ -52,6 +52,7 @@ small { font-size: 13px; color: var(--muted); font-weight: 400; }
 .btn:active, .row:active, .tile:active, .round:active { opacity: .7; }
 .link { display: block; width: 100%; min-height: 44px; text-align: center; color: var(--blue-soft); font-size: 15px; }
 .pill { padding: 0 16px; height: 40px; border-radius: 20px; background: var(--card); font-weight: 600; font-size: 15px; }
+.pill.finish { background: #fff; color: #0e0f11; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .card { background: var(--card); border-radius: 22px; } .card.pad { padding: 16px; }
 .card.fold { padding: 0 16px; margin: 12px 0; } .fold summary { list-style: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; cursor: pointer; } .fold summary::-webkit-details-marker { display: none; } .fold[open] { padding-bottom: 8px; }

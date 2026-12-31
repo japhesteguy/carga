@@ -85,6 +85,25 @@ export async function flow() {
   await click('#yes', 200);
   check('early finish saves only what was done', S.workouts[S.workouts.length - 1].entries.length, 1);
 
+  // Ending with nothing logged, from Home
+  const count = S.workouts.length;
+  await startWorkout('d1'); await go('home'); app.render(); await wait();
+  await click('.day-card[data-day="d1"] [data-act="finish"]');
+  check('ending an empty workout asks first', $('#sheet h2')?.textContent, 'End this workout?');
+  await click('#yes', 200);
+  check('ending an empty workout saves nothing', [S.active, S.workouts.length, await getKV('active'), location.hash], [null, count, null, '#home']);
+
+  // Finishing from the last exercise, through the exercise list
+  await startWorkout('d1'); await go('train');
+  S.active.entries[0].sets.push({ w: 20, reps: 8, rpe: 8, t: Date.now() });
+  await click('[data-act="exercise-list"]');
+  await click(`#sheet [data-act="jump"][data-i="${S.active.entries.length - 1}"]`);
+  await click('[data-act="exercise-list"]');
+  await click('#sheet [data-act="finish"]');
+  check('finishing early says what is saved', $('#sheet p')?.textContent.startsWith('1 set will be saved'));
+  await click('#yes', 200);
+  check('finish from any exercise', [S.active, S.workouts.length, location.hash.startsWith('#done/')], [null, count + 1, true]);
+
   // Correct a past set: the next target must follow
   const slot = slotOf('d5-1');
   const t1 = target(slot, slot.ex, 'full');

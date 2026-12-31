@@ -80,7 +80,7 @@ export function train() {
   const stall = !e.sets.length && stallOf(e);
   const first = a.cur === 0 && !e.sets.length && dayOf(a.dayId)?.warmup.length;
   return `<div class="train"><header class="top"><button class="round" data-act="go" data-to="home" aria-label="Back to Home, the workout stays open">${icon('down')}</button>
-    <button class="where" data-act="exercise-list"><b>${a.cur + 1} of ${a.entries.length}</b>${icon('list')}</button><button class="pill" data-act="finish">Finish</button></header>
+    <button class="where" data-act="exercise-list"><b>${a.cur + 1} of ${a.entries.length}</b>${icon('list')}</button><button class="pill finish" data-act="finish">Finish</button></header>
   <div class="segs" aria-hidden="true">${a.entries.map((x, i) => `<i class="${i === a.cur ? 'cur' : isDone(x) ? 'ok' : ''}"></i>`).join('')}</div>
   <div class="train-main">
     <div class="name"><h1>${esc(ex.name)}</h1><button class="round small" data-act="swap" aria-label="Swap exercise">${icon('swap')}</button></div>
@@ -100,7 +100,7 @@ function listSheet() {
   const a = S.active;
   openSheet(`${sheetHead('This workout')}<div class="list">${a.entries.map((e, i) => `<div class="row${i === a.cur ? ' cur' : ''}"><button class="grow" data-act="jump" data-i="${i}"><b>${esc(exOf(e.exId).name)}</b><small>${e.skipped ? 'Skipped' : `${e.sets.length} of ${total(e)} sets`}</small></button>
     <button class="round small" data-act="move" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('up2')}</button><button class="round small" data-act="move" data-i="${i}" data-d="1" aria-label="Move down" ${i < a.entries.length - 1 ? '' : 'disabled'}>${icon('down2')}</button></div>`).join('')}</div>
-    <button class="btn" data-act="add-exercise">Add an exercise</button><button class="btn" data-act="${cur().skipped ? 'unskip' : 'skip'}">${cur().skipped ? 'Do' : 'Skip'} ${esc(exOf(cur().exId).name)}</button><button class="btn danger" data-act="discard">Discard workout</button>`);
+    <button class="btn primary" data-act="finish">Finish workout now</button><button class="btn" data-act="add-exercise">Add an exercise</button><button class="btn" data-act="${cur().skipped ? 'unskip' : 'skip'}">${cur().skipped ? 'Do' : 'Skip'} ${esc(exOf(cur().exId).name)}</button><button class="btn danger" data-act="discard">Discard workout</button>`);
 }
 
 function rebuild(entry, exId, slotId) {
@@ -188,12 +188,16 @@ export const trainActions = {
   },
   async finish() {
     const a = S.active;
+    if (!a) return;
     const missing = a.entries.filter((e) => !isDone(e) && !e.optional).length;
-    if (!a.entries.some((e) => e.sets.length)) { trainActions.discard(); return; }
-    if (missing && !(await confirmSheet('Finish now?', `${plural(missing, 'exercise')} not completed. What you logged is saved.`, 'Finish workout'))) return;
+    const sets = a.entries.reduce((n, e) => n + e.sets.length, 0);
+    if (!sets) {
+      if (!(await confirmSheet('End this workout?', "You haven't saved any sets, so nothing goes to your history.", 'End workout'))) return;
+    } else if (missing && !(await confirmSheet('Finish now?', `${plural(sets, 'set')} will be saved. Stopping early won't lower your next weights.`, 'Finish workout'))) return;
     editing = null;
     const w = await finishActive();
     if (w) app.go(`done/${w.id}`);
+    else if (w === null) { app.go('home'); toast('Workout ended.'); }
   },
   'rest-start'() { unlockSound(); startRest(cur().rest); refresh(); },
   'rest-more'() { changeRest(15); app.render(); },
