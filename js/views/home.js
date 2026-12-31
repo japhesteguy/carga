@@ -1,14 +1,16 @@
 import { S, app, exs, eq, exOf, dayOf, phaseNow, target, chosenEx, doneThisWeek, suggestedDay, startWorkout, hasNewRoutine, backupDue } from '../store.js';
 import { esc, icon, plural, kg, relDate, duration, changeMark, targetText, topBar, stretchList, confirmSheet, rpeText, rangeText } from '../ui.js';
 import { bodySvg } from '../bodymap.js';
+import { blockStart } from '../progression.js';
 import { muscleSets, mapLevels, workoutMinutes, periodRange, periodTotals, weightChanges, allRecords } from '../stats.js';
 
 const PHASES = { calibration: 'Finding your weights', full: 'Full volume', deload: 'Lighter week' };
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+const startText = () => new Date(blockStart(S.routine.block)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }).replace(',', '');
 export function weekText() {
   const b = phaseNow();
-  return b.inside ? `Week ${b.week} of ${b.total}, ${PHASES[b.phase].toLowerCase()}` : b.week > b.total ? 'Block finished, full volume' : `Block starts ${S.routine.block.start}`;
+  return b.inside ? `Week ${b.week} of ${b.total}, ${PHASES[b.phase].toLowerCase()}` : b.week > b.total ? 'Block finished, full volume' : `Week 1 starts ${startText()}`;
 }
 
 export function historyTile(w) {

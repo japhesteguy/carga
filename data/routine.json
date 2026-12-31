@@ -1,10 +1,9 @@
 {
- "version": 1,
+ "version": 2,
  "name": "Estética e hipertrofia",
  "block": {
-  "start": "2026-12-21",
+  "start": "2027-01-02",
   "phases": [
-   "calibration",
    "full",
    "full",
    "full",
@@ -204,8 +203,8 @@
    "mult": 2
   },
   "curl-barra": {
-   "name": "Curl de Bíceps con Barra",
-   "equip": "barbell",
+   "name": "Curl de Bíceps con Barra EZ",
+   "equip": "ez",
    "kind": "load",
    "primary": "biceps",
    "secondary": [],
@@ -552,7 +551,7 @@
    "id": "d1",
    "number": 1,
    "name": "Empuje",
-   "weekday": 1,
+   "weekday": 6,
    "slots": [
     {
      "id": "d1-1",
@@ -763,7 +762,7 @@
    "id": "d2",
    "number": 2,
    "name": "Tirón",
-   "weekday": 2,
+   "weekday": 0,
    "slots": [
     {
      "id": "d2-1",
@@ -987,7 +986,7 @@
    "id": "d3",
    "number": 3,
    "name": "Piernas A",
-   "weekday": 3,
+   "weekday": 1,
    "slots": [
     {
      "id": "d3-1",
@@ -1186,7 +1185,7 @@
    "id": "d4",
    "number": 4,
    "name": "La Armadura",
-   "weekday": 4,
+   "weekday": 3,
    "slots": [
     {
      "id": "d4-1",
@@ -1554,7 +1553,7 @@
      "ex": "ext-cuadriceps",
      "alts": [],
      "sets": 3,
-     "lo": 12,
+     "lo": 13,
      "hi": 15,
      "goal": "3 x 15",
      "rpe": [

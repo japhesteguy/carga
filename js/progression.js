@@ -10,19 +10,23 @@ export const VOLUME_LIMIT = 18; // weekly sets per muscle above which no more se
 /** An exercise with the same rep range shares one progression across days. */
 export const trackKey = (exId, lo, hi) => `${exId}|${lo ?? 'max'}-${hi ?? 'max'}`;
 
-/** Monday 00:00 of the week that contains t. */
-export function weekStart(t) {
+/** 00:00 on the day the block starts. */
+export function blockStart(block) {
+  const [y, m, d] = block.start.split('-').map(Number);
+  return new Date(y, m - 1, d).getTime();
+}
+
+/** 00:00 on the first day of the week that contains t. Weeks begin on the weekday the block starts on. */
+export function weekStart(t, block) {
   const d = new Date(t);
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setDate(d.getDate() - ((d.getDay() - new Date(blockStart(block)).getDay() + 7) % 7));
   return d.getTime();
 }
 
 /** Week number and phase inside the training block. */
 export function blockWeek(block, t) {
-  const [y, m, d] = block.start.split('-').map(Number);
-  const start = weekStart(new Date(y, m - 1, d).getTime());
-  const week = Math.round((weekStart(t) - start) / (7 * DAY)) + 1;
+  const week = Math.round((weekStart(t, block) - blockStart(block)) / (7 * DAY)) + 1;
   const total = block.phases.length;
   const inside = week >= 1 && week <= total;
   return { week, total, inside, phase: inside ? block.phases[week - 1] : 'full' };
@@ -172,11 +176,17 @@ function estimate(workouts, ex, lo, hi, eq) {
   return { ...START, w, targets: [lo], change: 'estimate', reason: `Estimated from your ${e.lo}–${e.hi} rep sets. Adjust it if needed.` };
 }
 
-/** Next target for a slot: weight, reps per set, rest, and why. */
-export function nextTarget({ workouts, ex, slot, eq, phase = 'full', halved = false }) {
+/**
+ * Next target for a slot: weight, reps per set, rest, and why.
+ * slot.start is a weight the plan sets by hand. It rules until the exercise is trained once after `since`, the block start.
+ */
+export function nextTarget({ workouts, ex, slot, eq, phase = 'full', halved = false, since = 0 }) {
   const plan = prescribe({ ...slot, kind: ex.kind }, phase, halved);
   const sessions = trackSessions(workouts, ex.id, slot.lo, slot.hi);
   let st = replay(sessions, ex, eq);
+  if (slot.start && ex.id === slot.ex && !sessions.some((s) => s.start >= since && s.counts !== false)) {
+    st = { ...START, best: st.best, w: slot.start.w, targets: [slot.start.reps], change: 'plan', reason: `Week 1 weight from your plan. ${slot.start.note ?? ''}`.trim() };
+  }
   if (!st.targets) st = estimate(workouts, ex, slot.lo, slot.hi, eq) ?? st;
   const last = st.targets?.[st.targets.length - 1];
   const fallback = ex.kind === 'max' ? null : ex.kind === 'time' ? slot.hi : slot.lo;

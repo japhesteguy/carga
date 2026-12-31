@@ -1,7 +1,7 @@
 // Uses the app like a person would and checks the result. Localhost only, ERASES this browser's data.
 // Browser console: (await import('./tests/flow.js')).flow()
 import { simulate } from './simulate.js';
-import { S, load, app, backupData, checkBackup, restore, target, slotOf, startWorkout, exOf, stallOf } from '../js/store.js';
+import { S, load, app, backupData, checkBackup, restore, addBackup, planMerge, target, slotOf, startWorkout, exOf, stallOf } from '../js/store.js';
 import { getWorkouts, getKV } from '../js/db.js';
 
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
@@ -138,6 +138,23 @@ export async function flow() {
   const bad = [{}, { app: 'carga', format: 1, workouts: [{ id: 'x' }], routine: S.routine }, { app: 'carga', format: 1, workouts: [] }].map((b) => { try { checkBackup(b); return 'accepted'; } catch { return 'refused'; } });
   check('broken backups are refused', bad, ['refused', 'refused', 'refused']);
 
+  // Adding a backup: this phone's workouts win, the missing ones arrive
+  const mine = S.workouts[S.workouts.length - 1];
+  const past = { ...JSON.parse(JSON.stringify(mine)), id: 1, start: new Date(2026, 11, 21, 12).getTime(), end: new Date(2026, 11, 21, 13).getTime() };
+  const twin = { ...JSON.parse(JSON.stringify(mine)), id: 2, start: mine.start + 60000 };
+  const file = JSON.parse(JSON.stringify({ ...backupData(), workouts: [past, twin], settings: { sound: false }, active: null }));
+  file.routine.version += 0.1;
+  file.routine.days[0].slots[0].start = { w: 22.5, reps: 8 };
+  file.routine.block.start = '2027-01-23';
+  const own = S.workouts.length, sound = S.settings.sound;
+  check('a backup knows what is missing', [planMerge(checkBackup(file)).added.map((x) => x.id), planMerge(file).newRoutine], [[1], true]);
+  await addBackup(file); app.render();
+  check('adding keeps this phone and brings the rest', [S.workouts.length, S.workouts.some((x) => x.id === mine.id), S.workouts.some((x) => x.id === 2), S.settings.sound, (await getWorkouts()).length], [own + 1, true, false, sound, own + 1]);
+  check('its planned weights arrive', [target(slotOf('d1-1')).w, target(slotOf('d1-1')).change], [22.5, 'plan']);
+  await addBackup(file);
+  check('adding it twice changes nothing', S.workouts.length, own + 1);
+  await restore(checkBackup(JSON.parse(copy))); app.render();
+
   // Routine editing
   await go('plan/d1');
   await click('[data-act="edit-slot"][data-slot="d1-1"]');
@@ -147,7 +164,7 @@ export async function flow() {
 
   // Lighter week
   const clock = Date.now;
-  Date.now = () => new Date(2027, 0, 25, 18).getTime();
+  Date.now = () => new Date(2027, 1, 1, 18).getTime();
   await startWorkout('d1');
   check('lighter week halves the sets', S.active.entries.slice(0, 3).map((e) => [e.planned, e.caps[0], e.counts]), [[3, 6, false], [2, 6, false], [2, 6, false]]);
   check('lighter week has no push-ups to failure', S.active.entries.some((e) => e.kind === 'max'), false);

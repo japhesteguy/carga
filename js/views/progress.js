@@ -49,7 +49,7 @@ export function progress() {
 }
 
 function muscleBars() {
-  const from = weekStart(Date.now());
+  const from = weekStart(Date.now(), S.routine.block);
   const done = muscleSets(S.workouts.filter((w) => w.start >= from).flatMap((w) => w.entries), exs());
   const plan = plannedSets();
   const keys = Object.keys(MUSCLES).filter((m) => plan[m]?.direct || done[m]?.direct).sort((a, b) => (plan[b]?.direct ?? 0) - (plan[a]?.direct ?? 0));

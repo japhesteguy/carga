@@ -1,7 +1,7 @@
 // App state in memory, mirrored to IndexedDB after every change.
 import * as db from './db.js';
 import { DEFAULT_EQUIPMENT } from './equipment.js';
-import { blockWeek, nextTarget, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
+import { blockWeek, blockStart, nextTarget, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
 import { muscleSets } from './stats.js';
 
 const DAY = 86400000;
@@ -51,12 +51,12 @@ export const chosenEx = (slot) => (slot.alts?.includes(S.settings.alt[slot.id]) 
 export const isHalved = (slotId) => (S.adjust.halved[slotId] ?? 0) > Date.now();
 
 export function target(slot, exId = chosenEx(slot), phase = phaseNow().phase) {
-  return nextTarget({ workouts: S.workouts, ex: exOf(exId), slot, eq: eq(), phase, halved: isHalved(slot.id) });
+  return nextTarget({ workouts: S.workouts, ex: exOf(exId), slot, eq: eq(), phase, halved: isHalved(slot.id), since: blockStart(S.routine.block) });
 }
 
-/** Days finished since Monday. */
+/** Days finished since this training week began. */
 export function doneThisWeek(now = Date.now()) {
-  const from = weekStart(now);
+  const from = weekStart(now, S.routine.block);
   return new Set(S.workouts.filter((w) => w.start >= from && w.start <= now).map((w) => w.dayId));
 }
 
@@ -134,15 +134,20 @@ export async function resolveStall(e, recovering) {
   return msg;
 }
 
-/** Switches to a new routine. Exercises keep their ids, so history and weights carry over. */
-export async function applyRoutine(next) {
+/** The next routine plus the exercises and equipment details already on this phone. */
+function mergeRoutine(next) {
   const old = S.routine.exercises;
   const merged = { ...old };
   for (const [id, e] of Object.entries(copy(next.exercises))) {
     merged[id] = { ...e };
     for (const k of ['dial', 'cableShuffled']) if (old[id]?.[k] !== undefined) merged[id][k] = old[id][k];
   }
-  S.routine = withIds({ ...copy(next), exercises: merged });
+  return withIds({ ...copy(next), exercises: merged });
+}
+
+/** Switches to a new routine. Exercises keep their ids, so history and weights carry over. */
+export async function applyRoutine(next) {
+  S.routine = mergeRoutine(next);
   S.settings.alt = {};
   S.adjust.halved = {};
   await Promise.all([save('routine'), save('settings'), save('adjust')]);
@@ -171,5 +176,31 @@ export function checkBackup(b) {
 export async function restore(b) {
   await db.replaceAll({ kv: { routine: b.routine, settings: b.settings, adjust: b.adjust, active: b.active ?? null }, workouts: b.workouts });
   await load();
+}
+const setsIn = (w) => w.entries.reduce((n, e) => n + e.sets.length, 0);
+/** Something here that replacing everything would lose. */
+export const hasLogs = () => S.workouts.length > 0 || (S.active != null && setsIn(S.active) > 0);
+
+/** What adding a backup would do. A workout already on this phone wins over the same day in the backup. */
+export function planMerge(b) {
+  const date = (w) => new Date(w.start).toDateString();
+  const here = S.active && setsIn(S.active) ? [...S.workouts, S.active] : S.workouts;
+  const added = b.workouts.filter((w) => !here.some((x) => x.id === w.id || (x.dayId === w.dayId && date(x) === date(w))));
+  return { added, newRoutine: b.routine.version > S.routine.version };
+}
+
+/** Adds a backup to what is on this phone. Settings and the open workout stay. */
+export async function addBackup(b) {
+  const { added, newRoutine } = planMerge(b);
+  const kv = {};
+  if (newRoutine) {
+    kv.routine = copy(mergeRoutine(b.routine));
+    kv.settings = copy({ ...S.settings, alt: {} });
+    kv.adjust = copy({ ...S.adjust, halved: {} });
+    if (S.active && !setsIn(S.active)) kv.active = null; // opened with the old targets, nothing logged
+  }
+  await db.addAll({ kv, workouts: copy(added) });
+  await load();
+  return added.length;
 }
 export const backupDue = () => S.workouts.length > 0 && Date.now() - Math.max(S.settings.lastBackup, S.settings.firstUse) > 7 * DAY;

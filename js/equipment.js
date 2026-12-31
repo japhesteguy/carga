@@ -117,6 +117,8 @@ export function cablePlate(ex, w, eq) {
 export function setupHint(ex, w, eq) {
   if (w == null) return '';
   const near = (a, b) => Math.abs(a - b) < 0.05;
+  // A total these plates can't make has no "per side" to explain.
+  if (['barbell', 'ez', 'legpress'].includes(ex.equip) && !ladder(ex, eq).some((v) => near(v, w))) return '';
   switch (ex.equip) {
     case 'cable': {
       const p = cablePlate(ex, w, eq);

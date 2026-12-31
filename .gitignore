@@ -1,6 +1,6 @@
 # Private: never upload the spreadsheet, backups or planning notes
 *.xlsx
-carga-backup-*.json
+carga-backup*.json
 PLAN.md
 .claude/
 __pycache__/

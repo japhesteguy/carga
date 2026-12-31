@@ -1,4 +1,4 @@
-import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, hasNewRoutine } from '../store.js';
+import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, addBackup, planMerge, hasLogs, hasNewRoutine } from '../store.js';
 import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm } from '../ui.js';
 import { EQUIP_NAMES } from '../equipment.js';
 import { MUSCLES } from '../stats.js';
@@ -111,7 +111,7 @@ export function settings() {
     ${toggle('Cable labels are out of order', 'cableShuffled', e.cableShuffled, 'Shows the plate position and its real weight')}
     <button class="btn">Save equipment</button></form>
   <h2>Workout</h2><div class="card pad fields">${toggle('Sound when rest ends', 'sound', S.settings.sound).replace('<input', '<input data-change="sound"')}
-    <label><span>Block starts on (Monday)</span><input type="date" data-change="block-start" value="${esc(S.routine.block.start)}"></label></div>
+    <label><span>Block starts on</span><input type="date" data-change="block-start" value="${esc(S.routine.block.start)}"></label></div>
   <h2>New routine</h2><div class="card pad"><p>Load a routine file. Exercises that stay keep their history and weights.</p><button class="btn" data-act="load-routine">Load routine file</button></div>
   <p class="muted small">${plural(S.workouts.length, 'workout')} on this phone.</p>`;
 }
@@ -128,6 +128,20 @@ export function afterSettings() {
     Object.assign(S.settings.equipment, n, { dial: f.has('dial'), cableShuffled: f.has('cableShuffled') });
     await save('settings'); toast('Equipment saved.');
   };
+}
+
+/** Asks whether a backup joins what is on this phone or replaces it. Returns 'add', 'replace' or null. */
+function restoreSheet(b) {
+  const from = `The backup from ${b.date.slice(0, 10)} has ${plural(b.workouts.length, 'workout')}.`;
+  if (!hasLogs()) return confirmSheet('Restore this backup?', `${from} This phone has none.`, 'Restore backup').then((ok) => (ok ? 'replace' : null));
+  const { added, newRoutine } = planMerge(b);
+  const what = `Adding keeps what you logged here and brings ${added.length ? plural(added.length, 'missing workout') : 'no new workouts'}${newRoutine ? ', plus its newer routine' : ''}.`;
+  return new Promise((resolve) => {
+    let out = null;
+    openSheet(`${sheetHead('Restore this backup?', `${from} ${what}`)}<button class="btn primary" id="add-backup">Add to this phone</button><button class="btn danger" id="replace-all">Replace everything</button><button class="btn" data-act="close-sheet">Cancel</button>`, { closed: () => resolve(out) });
+    document.getElementById('add-backup').onclick = () => { out = 'add'; closeSheet(); };
+    document.getElementById('replace-all').onclick = () => { out = 'replace'; closeSheet(); };
+  });
 }
 
 function pickFile() {
@@ -188,8 +202,12 @@ export const routineActions = {
   async restore() {
     const b = await readFile(checkBackup);
     if (!b) return;
-    if (!(await confirmSheet('Replace everything on this phone?', `The backup from ${b.date.slice(0, 10)} has ${plural(b.workouts.length, 'workout')}. This phone has ${S.workouts.length}, and they will be replaced.`, 'Restore backup', true))) return;
-    try { await restore(b); app.go('home'); toast(`${plural(S.workouts.length, 'workout')} restored.`); } catch (e) { console.error(e); toast("The backup couldn't be restored. Nothing changed."); }
+    const how = await restoreSheet(b);
+    if (!how) return;
+    if (how === 'replace' && hasLogs() && !(await confirmSheet('Replace everything on this phone?', `${S.active ? 'The open workout and ' : ''}${plural(S.workouts.length, 'workout')} on this phone will be deleted. This cannot be undone.`, 'Replace everything', true))) return;
+    try {
+      if (how === 'add') { const n = await addBackup(b); app.go('home'); toast(n ? `${plural(n, 'workout')} added.` : 'Backup added.'); return; }
+      await restore(b); app.go('home'); toast(`${plural(S.workouts.length, 'workout')} restored.`); } catch (e) { console.error(e); toast("The backup couldn't be restored. Nothing changed."); }
   },
 };
 export const routineChanges = {

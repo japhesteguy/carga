@@ -44,6 +44,12 @@ export const finishWorkout = (w) => tx(['kv', 'workouts'], 'readwrite', (t) => {
   t.objectStore('kv').put(null, 'active');
 });
 
+/** Writes these on top of what is there, in one transaction: it all succeeds or nothing changes. */
+export const addAll = ({ kv, workouts }) => tx(['kv', 'workouts'], 'readwrite', (t) => {
+  for (const [k, v] of Object.entries(kv)) t.objectStore('kv').put(v, k);
+  for (const w of workouts) t.objectStore('workouts').put(w);
+});
+
 /** Replaces everything in one transaction: it all succeeds or nothing changes. */
 export const replaceAll = ({ kv, workouts }) => tx(['kv', 'workouts'], 'readwrite', (t) => {
   t.objectStore('kv').clear();

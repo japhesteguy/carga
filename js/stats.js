@@ -1,5 +1,5 @@
 // Numbers for History and Progress, all derived from the logged workouts.
-import { oneRepMax, trackSessions, replay, weekStart, trackKey } from './progression.js';
+import { oneRepMax, trackSessions, replay, weekStart, blockStart, trackKey } from './progression.js';
 import { weightText, fmt } from './equipment.js';
 
 export const MUSCLES = {
@@ -106,13 +106,13 @@ export function exerciseSeries(sessions, ex) {
 }
 
 const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
-const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** Date range, its bars, and the matching earlier range to compare with. */
 export function periodRange(period, now, block) {
   if (period === 'week') {
-    const from = weekStart(now);
-    const bars = DAY_LABELS.map((label, i) => ({ label, from: addDays(from, i), to: addDays(from, i + 1) }));
+    const from = weekStart(now, block);
+    const bars = DAY_LABELS.map((_, i) => ({ label: DAY_LABELS[new Date(addDays(from, i)).getDay()], from: addDays(from, i), to: addDays(from, i + 1) }));
     return { from, to: addDays(from, 7), bars, prev: [addDays(from, -7), addDays(now, -7)] };
   }
   if (period === 'month') {
@@ -121,15 +121,14 @@ export function periodRange(period, now, block) {
     const to = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
     const bars = [];
     for (let s = from; s < to;) {
-      const e = Math.min(addDays(weekStart(s), 7), to);
+      const e = Math.min(addDays(weekStart(s, block), 7), to);
       bars.push({ label: `${new Date(s).getDate()}–${new Date(e - 1).getDate()}`, from: s, to: e });
       s = e;
     }
     const pFrom = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime();
     return { from, to, bars, prev: [pFrom, Math.min(pFrom + (now - from), from)] };
   }
-  const [y, m, dd] = block.start.split('-').map(Number);
-  const from = weekStart(new Date(y, m - 1, dd).getTime());
+  const from = blockStart(block);
   const bars = block.phases.map((_, i) => ({ label: `W${i + 1}`, from: addDays(from, i * 7), to: addDays(from, i * 7 + 7) }));
   return { from, to: addDays(from, block.phases.length * 7), bars, prev: null };
 }

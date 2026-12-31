@@ -1,6 +1,6 @@
 import { test, eq, ok } from './harness.js';
 import { DEFAULT_EQUIPMENT as E, ladder, stepUp, stepDown, cablePlate, setupHint, nudge, CABLE } from '../js/equipment.js';
-import { nextTarget, prescribe, blockWeek, findStall, trackSessions, topReps } from '../js/progression.js';
+import { nextTarget, prescribe, blockWeek, findStall, trackSessions, topReps, weekStart } from '../js/progression.js';
 
 const routine = await (await fetch('../data/routine.json')).json();
 const EX = Object.fromEntries(Object.entries(routine.exercises).map(([id, e]) => [id, { id, ...e }]));
@@ -133,12 +133,36 @@ test('same range on two days shares progression', () => {
 });
 test('block weeks', () => {
   const at = (y, m, d) => { const b = blockWeek(routine.block, new Date(y, m - 1, d, 12).getTime()); return [b.week, b.phase, b.inside]; };
-  eq(at(2026, 12, 21), [1, 'calibration', true]);
-  eq(at(2026, 12, 30), [2, 'full', true]);
-  eq(at(2027, 1, 24), [5, 'full', true]);
-  eq(at(2027, 1, 25), [6, 'deload', true]);
-  eq(at(2027, 2, 1), [7, 'full', false]);
+  eq(at(2026, 12, 31), [0, 'full', false]);
+  eq(at(2027, 1, 1), [0, 'full', false]);
+  eq(at(2027, 1, 2), [1, 'full', true]);
+  eq(at(2027, 1, 8), [1, 'full', true]);
+  eq(at(2027, 1, 9), [2, 'full', true]);
+  eq(at(2027, 1, 29), [4, 'full', true]);
+  eq(at(2027, 1, 30), [5, 'deload', true]);
+  eq(at(2027, 2, 5), [5, 'deload', true]);
+  eq(at(2027, 2, 6), [6, 'full', false]);
 });
+test('training days follow the document', () => eq(routine.days.map((d) => d.weekday), [6, 0, 1, 3, 5]));
+test('weeks run Saturday to Friday, or Monday to Sunday if the block starts on a Monday', () => {
+  const day = (block, d) => new Date(weekStart(new Date(2027, 0, d, 20).getTime(), block)).getDate();
+  eq([2, 5, 8, 9].map((d) => day(routine.block, d)), [2, 2, 2, 9]);
+  eq([4, 10, 11].map((d) => day({ start: '2027-01-04' }, d)), [4, 4, 11]);
+});
+test('a planned Week 1 weight rules until the block has a session', () => {
+  const slot = { ...slotOf('press-plano-manc', 1), start: { w: 22.5, reps: 8 } };
+  const run = (list, since) => nextTarget({ workouts: log('press-plano-manc', slot, list), ex: EX['press-plano-manc'], slot, eq: E, since });
+  const old = [27.5, [10, 10, 10, 10], 8];
+  eq(pick(run([], T0)), [22.5, '8 8 8 8', 'plan']);
+  eq(pick(run([old, old], T0 + 2 * WEEK)), [22.5, '8 8 8 8', 'plan']);
+  eq(pick(run([old, [22.5, [9, 9, 8, 8], 8]], T0 + WEEK)), [22.5, '10 10 9 9', 'same']);
+  eq(nextTarget({ workouts: [], ex: EX['press-inclinado-manc'], slot, eq: E }).change, 'start');
+});
+test('quad extension progresses apart on Día 3 and Día 5', () => {
+  const [a, b] = [slotOf('ext-cuadriceps', 3), slotOf('ext-cuadriceps', 5)];
+  ok(a.lo !== b.lo);
+});
+test('no "per side" for a total the plates cannot make', () => eq([setupHint(EX.prensa, 93, E), setupHint(EX['predicador-ez'], 17.5, E), setupHint(EX['predicador-ez'], 20, E)], ['', '', '5 kg per side on the 10 kg bar']));
 test('stall after 3 sessions without improvement', () => {
   const slot = slotOf('press-plano-manc', 1);
   const s = [22.5, [9, 9, 9, 8], 9];

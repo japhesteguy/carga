@@ -43,7 +43,7 @@ EXERCISES = {
     "peck-deck-inverso": ex("Peck Deck Inverso", "machine", "rear-delts"),
     "vuelos-lat-polea": ex("Vuelos Laterales en Polea", "cable", "side-delts", uni=True, mult=2),
     "curl-inclinado": ex("Curl Inclinado con Mancuernas", "dumbbell", "biceps", mult=2),
-    "curl-barra": ex("Curl de Bíceps con Barra", "barbell", "biceps"),
+    "curl-barra": ex("Curl de Bíceps con Barra EZ", "ez", "biceps"),
     "curl-mancuerna": ex("Curl de Bíceps con Mancuerna", "dumbbell", "biceps", mult=2),
     "curl-inverso-ez": ex("Curl Inverso con Barra EZ", "ez", "forearms"),
     "paseo-granjero": ex("Paseo del Granjero", "dumbbell", "forearms", kind="distance", mult=0),
@@ -125,6 +125,10 @@ SHEET_NAMES = [
 ]
 
 DAY_NAMES = ["Empuje", "Tirón", "Piernas A", "La Armadura", "Piernas B"]
+WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]
+PHASES = ["full", "full", "full", "full", "deload"]
+# A different bottom gives a slot its own progression: Día 5 uses a lighter weight than Día 3.
+OWN_BOTTOM = {"d5-4": 13}
 SINGLE_REPS = {8: 6, 10: 8, 12: 10, 15: 12, 20: 15}  # one number -> bottom of its range
 HISTORY_NOTE = re.compile(r"^(Viene de tu|Sube de|Movido del|Baja de|Reemplaza|Segunda vez|Rango 8-10|Ejercicio final)")
 
@@ -173,6 +177,7 @@ def parse_slot(day, index, cells, optional, block_rpe):
         m = re.search(r"x (\d+)(?:-(\d+))?", reps_text)
         hi = int(m[2] or m[1])
         lo = int(m[1]) if m[2] else SINGLE_REPS[hi]
+    lo = OWN_BOTTOM.get(f"d{day}-{index}", lo)
     m = re.search(r"RPE (\d+)(?:-(\d+))?(?: \(última \d+-(\d+)\))?", note)
     rpe = [int(m[1]), int(m[2] or m[1])] if m else list(block_rpe or []) or None
     if kind in ("time", "max"):
@@ -198,6 +203,7 @@ def main():
                 block_rpe = [int(m[1]), int(m[2])] if m else None
             elif re.match(r"\d", b):
                 slots.append(parse_slot(d, len(slots) + 1, cells, optional, block_rpe))
+        weekday = WEEKDAYS.index(re.search(r"\((\w+)\)", sheets[d][0]["A"])[1])
         stretch = {"warmup": [], "cooldown": []}
         for cells in sheets[6]:
             if cells.get("A", "").startswith(f"Día {d} "):
@@ -205,9 +211,8 @@ def main():
                 key = "warmup" if when.startswith("Antes") else "cooldown" if when.startswith("Después") else None
                 if key:
                     stretch[key].append(dict(name=cells["C"], dose=cells["D"]))
-        days.append(dict(id=f"d{d}", number=d, name=DAY_NAMES[d - 1], weekday=d, slots=slots, **stretch))
-    phases = ["calibration", "full", "full", "full", "full", "deload"]
-    routine = dict(version=version, name="Estética e hipertrofia", block=dict(start=start, phases=phases),
+        days.append(dict(id=f"d{d}", number=d, name=DAY_NAMES[d - 1], weekday=weekday, slots=slots, **stretch))
+    routine = dict(version=version, name="Estética e hipertrofia", block=dict(start=start, phases=PHASES),
                    exercises=EXERCISES, days=days)
     out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "routine.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
