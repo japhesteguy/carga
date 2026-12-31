@@ -1,5 +1,5 @@
 // Offline support. Change VERSION with every release so phones get the new files.
-const VERSION = 'carga-1';
+const VERSION = 'carga-2';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/routine.json',
   'js/app.js', 'js/store.js', 'js/db.js', 'js/ui.js', 'js/timer.js', 'js/equipment.js', 'js/progression.js', 'js/stats.js', 'js/bodymap.js', 'js/charts.js',

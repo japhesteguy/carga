@@ -82,7 +82,7 @@ document.addEventListener('input', (e) => { const k = e.target.dataset?.input; i
 document.addEventListener('pointerdown', (e) => { const svg = e.target.closest?.('[data-drag="line"]'); if (svg) dragLine(svg, e.clientX); });
 document.addEventListener('pointermove', (e) => { const svg = e.buttons || e.pointerType === 'mouse' ? e.target.closest?.('[data-drag="line"]') : null; if (svg) dragLine(svg, e.clientX); });
 window.addEventListener('hashchange', () => { if (shownHash) scrolls[shownHash] = window.scrollY; closeSheet(); render(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(!!S.active); if (parse().name === 'home') render(); } });
+document.addEventListener('visibilitychange', () => { if (S.routine && document.visibilityState === 'visible') { keepAwake(!!S.active); if (parse().name === 'home') render(); } });
 
 setInterval(() => tick((left, total) => {
   const t = document.getElementById('rest-time');
