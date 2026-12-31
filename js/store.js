@@ -1,0 +1,175 @@
+// App state in memory, mirrored to IndexedDB after every change.
+import * as db from './db.js';
+import { DEFAULT_EQUIPMENT } from './equipment.js';
+import { blockWeek, nextTarget, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
+import { muscleSets } from './stats.js';
+
+const DAY = 86400000;
+const DEFAULT_SETTINGS = { equipment: DEFAULT_EQUIPMENT, sound: true, alt: {}, lastBackup: 0, firstUse: 0 };
+const DEFAULT_ADJUST = { halved: {}, stallAck: {} };
+
+export const S = { routine: null, bundled: null, settings: null, adjust: null, workouts: [], active: null };
+/** The router fills these in, so views can call them without importing it. */
+export const app = { render() {}, go() {}, saveFailed() {} };
+
+const withIds = (r) => { for (const [id, e] of Object.entries(r.exercises)) e.id = id; return r; };
+const copy = (x) => JSON.parse(JSON.stringify(x));
+
+export async function load() {
+  const [bundled, routine, settings, adjust, active, workouts] = await Promise.all([
+    fetch('data/routine.json').then((r) => r.json()),
+    db.getKV('routine'), db.getKV('settings'), db.getKV('adjust'), db.getKV('active'), db.getWorkouts(),
+  ]);
+  S.bundled = withIds(bundled);
+  S.routine = withIds(routine ?? copy(bundled));
+  S.settings = { ...DEFAULT_SETTINGS, ...settings, equipment: { ...DEFAULT_EQUIPMENT, ...settings?.equipment } };
+  S.adjust = { ...DEFAULT_ADJUST, ...adjust };
+  S.active = active ?? null;
+  S.workouts = workouts.sort((a, b) => a.start - b.start);
+  if (!routine) await save('routine');
+  if (!S.settings.firstUse) { S.settings.firstUse = Date.now(); await save('settings'); }
+}
+
+/** what: routine, settings, adjust or active */
+export async function save(what) {
+  try { await db.setKV(what, copy(S[what])); } catch (e) { console.error(e); app.saveFailed(); }
+}
+export async function saveWorkout(w) {
+  try { await db.putWorkout(copy(w)); } catch (e) { console.error(e); app.saveFailed(); }
+}
+export async function removeWorkout(id) {
+  await db.deleteWorkout(id);
+  S.workouts = S.workouts.filter((w) => w.id !== id);
+}
+
+export const exs = () => S.routine.exercises;
+export const exOf = (id) => S.routine.exercises[id] ?? { id, name: id, equip: 'bodyweight', kind: 'load', primary: null, secondary: [], mult: 1 };
+export const eq = () => S.settings.equipment;
+export const dayOf = (id) => S.routine.days.find((d) => d.id === id);
+export const phaseNow = (t = Date.now()) => blockWeek(S.routine.block, t);
+export const chosenEx = (slot) => (slot.alts?.includes(S.settings.alt[slot.id]) ? S.settings.alt[slot.id] : slot.ex);
+export const isHalved = (slotId) => (S.adjust.halved[slotId] ?? 0) > Date.now();
+
+export function target(slot, exId = chosenEx(slot), phase = phaseNow().phase) {
+  return nextTarget({ workouts: S.workouts, ex: exOf(exId), slot, eq: eq(), phase, halved: isHalved(slot.id) });
+}
+
+/** Days finished since Monday. */
+export function doneThisWeek(now = Date.now()) {
+  const from = weekStart(now);
+  return new Set(S.workouts.filter((w) => w.start >= from && w.start <= now).map((w) => w.dayId));
+}
+
+/** The day to open on: today's, or on a rest day the first one still pending. */
+export function suggestedDay(now = Date.now()) {
+  const wd = new Date(now).getDay();
+  const today = S.routine.days.find((d) => d.weekday === wd);
+  const done = doneThisWeek(now);
+  return { today, day: today ?? S.routine.days.find((d) => !done.has(d.id)) ?? S.routine.days[0] };
+}
+
+export function newEntry(slot, exId = chosenEx(slot)) {
+  const ex = exOf(exId);
+  const t = target(slot, exId);
+  return {
+    slotId: slot.id, exId, kind: ex.kind, lo: slot.lo, hi: slot.hi, rpe: slot.rpe, rpeLast: slot.rpeLast, caps: t.plan.caps,
+    planned: t.plan.sets, counts: t.plan.counts && !isHalved(slot.id), rest: t.rest, note: slot.note, optional: !!slot.optional,
+    target: { w: t.w, reps: t.reps }, change: t.change, from: t.from ?? null, reason: t.reason,
+    draft: { w: t.w, reps: t.reps[0] ?? 0 }, sets: [], skipped: false,
+  };
+}
+
+export async function startWorkout(dayId) {
+  const day = dayOf(dayId);
+  const { week, phase, inside } = phaseNow();
+  S.active = {
+    id: Date.now(), dayId, dayNumber: day.number, name: day.name, start: Date.now(), week: inside ? week : null, phase, cur: 0,
+    entries: day.slots.map((s) => newEntry(s)).filter((e) => e.planned > 0), rest: null,
+  };
+  await save('active');
+}
+
+/** Moves the active workout to history. Returns it, or null when nothing was logged. */
+export async function finishActive() {
+  const a = S.active;
+  const entries = a.entries.filter((e) => e.sets.length).map(({ draft, skipped, extra, ...e }) => e);
+  if (!entries.length) { S.active = null; await save('active'); return null; }
+  const lastSet = Math.max(...entries.flatMap((e) => e.sets.map((s) => s.t)));
+  const now = Date.now();
+  // Forgot to press Finish: count until the last set instead.
+  const end = now - lastSet > 20 * 60000 ? lastSet : now;
+  const { rest, cur, ...head } = a;
+  const workout = { ...head, end, entries };
+  try { await db.finishWorkout(copy(workout)); } catch (e) { console.error(e); app.saveFailed(); return undefined; }
+  S.workouts.push(workout);
+  S.workouts.sort((x, y) => x.start - y.start);
+  S.active = null;
+  return workout;
+}
+
+export function stallOf(e) {
+  const ex = exOf(e.exId);
+  return findStall(trackSessions(S.workouts, e.exId, e.lo, e.hi), ex, S.adjust.stallAck[trackKey(e.exId, e.lo, e.hi)] ?? 0);
+}
+
+/** Planned weekly sets per muscle, without optional exercises. */
+export const plannedSets = () => muscleSets(S.routine.days.flatMap((d) => d.slots).filter((s) => !s.optional), exs(), (s) => s.sets);
+export const slotOf = (id) => S.routine.days.flatMap((d) => d.slots).find((s) => s.id === id);
+
+/** Applies the answer to the stall checklist. Returns what was done, in words. */
+export async function resolveStall(e, recovering) {
+  const slot = slotOf(e.slotId);
+  const ex = exOf(e.exId);
+  S.adjust.stallAck[trackKey(e.exId, e.lo, e.hi)] = Date.now();
+  let msg = 'Noted.';
+  if (!recovering && slot) {
+    S.adjust.halved[slot.id] = Date.now() + 8 * DAY;
+    msg = 'Half the sets on this exercise for one week.';
+  } else if (slot && ex.primary) {
+    const total = plannedSets()[ex.primary]?.total ?? 0;
+    if (total >= VOLUME_LIMIT) msg = `No extra set: this muscle already gets ${Math.round(total)} sets a week.`;
+    else { slot.sets += 1; await save('routine'); msg = `Now ${slot.sets} sets.`; }
+  }
+  await save('adjust');
+  return msg;
+}
+
+/** Switches to a new routine. Exercises keep their ids, so history and weights carry over. */
+export async function applyRoutine(next) {
+  const old = S.routine.exercises;
+  const merged = { ...old };
+  for (const [id, e] of Object.entries(copy(next.exercises))) {
+    merged[id] = { ...e };
+    for (const k of ['dial', 'cableShuffled']) if (old[id]?.[k] !== undefined) merged[id][k] = old[id][k];
+  }
+  S.routine = withIds({ ...copy(next), exercises: merged });
+  S.settings.alt = {};
+  S.adjust.halved = {};
+  await Promise.all([save('routine'), save('settings'), save('adjust')]);
+}
+export const hasNewRoutine = () => S.bundled.version > S.routine.version;
+
+export function checkRoutine(r) {
+  const okSlot = (s) => s && typeof s.id === 'string' && r.exercises[s.ex] && s.sets > 0;
+  if (!r || typeof r.exercises !== 'object' || !Array.isArray(r.days) || !r.days.length || !r.block?.start || !Array.isArray(r.block.phases)
+    || !r.days.every((d) => d.id && Array.isArray(d.slots) && d.slots.every(okSlot))) throw new Error('This is not a routine file.');
+  return r;
+}
+
+export function backupData() {
+  return { app: 'carga', format: 1, date: new Date().toISOString(), routine: S.routine, settings: S.settings, adjust: S.adjust, active: S.active, workouts: S.workouts };
+}
+export function checkBackup(b) {
+  if (b?.app !== 'carga' || b.format !== 1 || !Array.isArray(b.workouts)) throw new Error('This is not a backup from this app.');
+  checkRoutine(b.routine);
+  const okSet = (s) => typeof s.reps === 'number' && (s.w == null || typeof s.w === 'number') && (s.rpe == null || typeof s.rpe === 'number');
+  if (!b.workouts.every((w) => typeof w.id === 'number' && typeof w.start === 'number' && Array.isArray(w.entries) && w.entries.every((e) => Array.isArray(e.sets) && e.sets.every(okSet)))) {
+    throw new Error('The backup file is damaged.');
+  }
+  return b;
+}
+export async function restore(b) {
+  await db.replaceAll({ kv: { routine: b.routine, settings: b.settings, adjust: b.adjust, active: b.active ?? null }, workouts: b.workouts });
+  await load();
+}
+export const backupDue = () => S.workouts.length > 0 && Date.now() - Math.max(S.settings.lastBackup, S.settings.firstUse) > 7 * DAY;

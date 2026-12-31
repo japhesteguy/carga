@@ -1,0 +1,173 @@
+import { test, eq, ok } from './harness.js';
+import { DEFAULT_EQUIPMENT as E, ladder, stepUp, stepDown, cablePlate, setupHint, nudge, CABLE } from '../js/equipment.js';
+import { nextTarget, prescribe, blockWeek, findStall, trackSessions, topReps } from '../js/progression.js';
+
+const routine = await (await fetch('../data/routine.json')).json();
+const EX = Object.fromEntries(Object.entries(routine.exercises).map(([id, e]) => [id, { id, ...e }]));
+const slotOf = (id, day) => routine.days[day - 1].slots.find((s) => s.ex === id);
+const WEEK = 7 * 86400000;
+const T0 = new Date(2026, 11, 28, 18).getTime();
+
+/** Builds workouts one week apart. Each session: [weight or weights, reps, rpe or rpes, options]. */
+function log(id, slot, list) {
+  return list.map(([w, reps, rpe, o = {}], i) => ({
+    start: T0 + i * WEEK,
+    entries: [{
+      exId: id, lo: o.lo ?? slot.lo, hi: o.hi ?? slot.hi, planned: o.planned ?? slot.sets,
+      caps: prescribe({ ...slot, kind: EX[id].kind }, 'full').caps, counts: o.counts ?? true,
+      sets: reps.map((r, j) => ({ w: Array.isArray(w) ? w[j] : w, reps: r, rpe: Array.isArray(rpe) ? rpe[j] : rpe })),
+    }],
+  }));
+}
+function after(id, day, list, opts = {}) {
+  const slot = slotOf(id, day);
+  const t = nextTarget({ workouts: log(id, slot, list), ex: { ...EX[id], ...opts.ex }, slot, eq: { ...E, ...opts.eq }, phase: opts.phase });
+  return { w: t.w, reps: t.reps, change: t.change, rest: t.rest, t };
+}
+const pick = (r) => [r.w, r.reps.join(' '), r.change];
+
+// Examples from PLAN.md
+const top = [22.5, [10, 10, 10, 10], 8];
+test('plan: adds a rep on each set', () => eq(pick(after('press-plano-manc', 1, [[22.5, [10, 9, 8, 8], 8]])), [22.5, '10 10 9 9', 'same']));
+test('plan: first time at the top repeats', () => eq(pick(after('press-plano-manc', 1, [top])), [22.5, '10 10 10 10', 'confirm']));
+test('plan: second time at the top goes up', () => eq(pick(after('press-plano-manc', 1, [top, top])), [25, '8 8 8 8', 'up']));
+test('plan: fewer reps accepted after the jump', () => eq(pick(after('press-plano-manc', 1, [top, top, [25, [7, 6, 6, 5], 8]])), [25, '8 7 7 6', 'same']));
+test('plan: last set short, rest longer', () => {
+  const r = after('press-plano-manc', 1, [[22.5, [10, 9, 8, 7], 8]]);
+  eq([r.w, r.rest, r.change], [22.5, 210, 'same']);
+});
+test('plan: too hard, repeat', () => eq(pick(after('press-plano-manc', 1, [[22.5, [9, 9, 9, 8], 9]])), [22.5, '9 9 9 8', 'same']));
+test('plan: too heavy, go down', () => { const r = after('press-plano-manc', 1, [[25, [7, 7, 6, 6], 8]]); eq([r.w, r.change], [22.5, 'down']); });
+test('plan: barbell row goes 40 to 45', () => {
+  const t = [40, [10, 10, 10, 10], 8];
+  eq(pick(after('remo-barra', 2, [t, t])), [45, '8 8 8 8', 'up']);
+  eq(after('remo-barra', 2, [t, t, [45, [6, 6, 5, 5], 8]]).w, 45);
+});
+
+// Edges
+test('grace ends after two sessions', () => {
+  const s = [25, [7, 7, 6, 6], 8];
+  eq(after('press-plano-manc', 1, [top, top, s, s]).w, 25);
+  eq(after('press-plano-manc', 1, [top, top, s, s, s]).w, 22.5);
+});
+test('short last sets twice in a row go down', () => {
+  const s = [22.5, [10, 9, 8, 7], 8];
+  eq(after('press-plano-manc', 1, [s, s]).w, 20);
+});
+test('top sessions must be consecutive', () => eq(after('press-plano-manc', 1, [top, [22.5, [10, 10, 10, 9], 8], top]).change, 'confirm'));
+test('missing RPE never raises the weight', () => {
+  const s = [22.5, [10, 10, 10, 10], null];
+  eq([after('press-plano-manc', 1, [s, s, s]).w, after('press-plano-manc', 1, [top, s, top]).change], [22.5, 'up']);
+});
+test('unfinished sets never raise the weight', () => eq(after('press-plano-manc', 1, [top, [22.5, [10, 10], 8]]).w, 22.5));
+test('mixed weights never raise the weight', () => eq(after('press-plano-manc', 1, [top, [[25, 22.5, 22.5, 22.5], [10, 10, 10, 10], 8]]).w, 22.5));
+test('uses the weight you really lifted', () => eq(after('press-plano-manc', 1, [top, top, [27.5, [9, 8, 8, 8], 8]]).w, 27.5));
+test('last isolation set may reach RPE 10', () => {
+  const s = [45, [15, 15, 15], [9, 9, 10]];
+  eq(after('peck-deck', 1, [s, s]).change, 'up');
+  eq(after('peck-deck', 1, [[45, [15, 15, 15], [10, 9, 9]]]).change, 'same');
+});
+test('lighter week is ignored by progression', () => {
+  eq(after('press-plano-manc', 1, [top, [22.5, [5, 5], 6, { counts: false }], top]).change, 'up');
+});
+test('lighter week: half the sets, same weight', () => {
+  const r = after('press-plano-manc', 1, [top], { phase: 'deload' });
+  eq([r.w, r.reps.length, r.t.plan.caps], [22.5, 2, [6, 6]]);
+  eq(prescribe({ ...slotOf('peck-deck', 1), kind: 'load' }, 'deload').sets, 2);
+  eq(prescribe({ ...slotOf('flexiones-fallo', 1), kind: 'max' }, 'deload').skip, true);
+});
+test('small dumbbells build 3 extra reps before a big jump', () => {
+  const s15 = [5, [15, 15, 15, 15], 9];
+  const s18 = [5, [18, 18, 18, 18], 9];
+  eq(pick(after('vuelos-lat-manc', 1, [s15, s15])), [5, '16 16 16 16', 'same']);
+  eq(pick(after('vuelos-lat-manc', 1, [s18, s18])), [6, '12 12 12 12', 'up']);
+  eq(after('vuelos-lat-manc', 1, [s18, s18, [6, [9, 9, 9, 9], 9]]).w, 6);
+});
+test('no extra reps when the step is small', () => eq(topReps(EX['crunch-polea'], 12, 15, 26.1, E), 15));
+test('leg press goes up 5 kg, one plate per side', () => {
+  const s = [90, [12, 12, 12, 12], 9];
+  eq(after('prensa', 3, [s, s]).w, 95);
+  eq(setupHint(EX.prensa, 95, E), '47.5 kg per side, sled not counted');
+});
+test('machine dial steps', () => {
+  const m = EX['ext-cuadriceps'];
+  eq([stepUp(m, 45, E), stepDown(m, 45, E), stepUp(m, 90, E)], [46.1, 42.1, 92.3]);
+  eq([stepUp({ ...m, dial: false }, 45, E), stepDown({ ...m, dial: false }, 45, E)], [54, 41]);
+  eq(setupHint(m, 47.3, E), 'Pin at 45, dial at +2.3');
+});
+test('cable follows position, not label', () => {
+  const c = EX['crunch-polea'];
+  eq(stepUp(c, 10.2, E), 12.5);
+  eq(cablePlate(c, 12.5, E), { position: 6, label: 23.8, mismatch: true });
+  eq(cablePlate(c, 35.2, E), { position: 16, label: 12.5, mismatch: true });
+  eq(cablePlate(c, 10.2, E).mismatch, false);
+  eq(cablePlate({ ...c, cableShuffled: false }, 12.5, E), { position: 6, label: 12.5, mismatch: false });
+  eq(CABLE.length, 20);
+});
+test('pull-ups: less help, bodyweight, added weight', () => {
+  const t = (w) => [w, [10, 10, 10, 10], 8];
+  eq(after('dominadas-neutro', 2, [t(-4.5), t(-4.5)]).w, 0);
+  eq(after('dominadas-neutro', 2, [t(0), t(0)]).w, 2.5);
+  eq(after('dominadas-neutro', 2, [[0, [5, 4, 4, 3], 8]]).w, -4.5);
+});
+test('leg raises build to 20, then add weight', () => {
+  eq(pick(after('elev-piernas', 1, [[0, [12, 12, 12], 9]])), [0, '13 13 13', 'same']);
+  eq(after('elev-piernas', 1, [[0, [20, 20, 20], 9], [0, [20, 20, 20], 9]]).w, 2);
+});
+test('push-ups show the record to beat', () => eq(after('flexiones-fallo', 1, [[null, [22], null], [null, [19], null]]).reps, [23]));
+test('plank keeps one minute', () => eq(after('plancha-lateral', 5, [[null, [50, 60, 60], null]]).reps, [60, 60, 60]));
+test('farmer walk adds metres', () => eq(pick(after('paseo-granjero', 2, [[25, [30, 30, 30], 8]])), [25, '35 35 35', 'same']));
+test('first time has no weight and says so', () => {
+  const r = after('press-plano-manc', 1, []);
+  eq([r.w, r.reps.join(' ')], [null, '8 8 8 8']); ok(r.t.reason.startsWith('First time'));
+});
+test('new rep range starts from the other range', () => {
+  const s3 = slotOf('curl-femoral', 3);
+  const t = nextTarget({ workouts: log('curl-femoral', s3, [[45, [12, 11, 10, 10], 9]]), ex: EX['curl-femoral'], slot: slotOf('curl-femoral', 5), eq: E });
+  eq(t.change, 'estimate'); ok(t.w < 45 && t.w > 35, `got ${t.w}`);
+});
+test('same range on two days shares progression', () => {
+  const s1 = slotOf('crunch-polea', 1);
+  const t = nextTarget({ workouts: log('crunch-polea', s1, [[26.1, [15, 15, 15], 9], [26.1, [15, 15, 15], 9]]), ex: EX['crunch-polea'], slot: slotOf('crunch-polea', 5), eq: E });
+  eq([t.w, t.change], [28.4, 'up']);
+});
+test('block weeks', () => {
+  const at = (y, m, d) => { const b = blockWeek(routine.block, new Date(y, m - 1, d, 12).getTime()); return [b.week, b.phase, b.inside]; };
+  eq(at(2026, 12, 21), [1, 'calibration', true]);
+  eq(at(2026, 12, 30), [2, 'full', true]);
+  eq(at(2027, 1, 24), [5, 'full', true]);
+  eq(at(2027, 1, 25), [6, 'deload', true]);
+  eq(at(2027, 2, 1), [7, 'full', false]);
+});
+test('stall after 3 sessions without improvement', () => {
+  const slot = slotOf('press-plano-manc', 1);
+  const s = [22.5, [9, 9, 9, 8], 9];
+  const f = (list) => findStall(trackSessions(log('press-plano-manc', slot, list), 'press-plano-manc', slot.lo, slot.hi), EX['press-plano-manc']);
+  eq(f([s, s, s]), null);
+  eq(f([s, s, s, s]).falling, false);
+  eq(f([s, [22.5, [9, 9, 8, 8], 9], [22.5, [9, 8, 8, 8], 9], [22.5, [8, 8, 8, 8], 9]]).falling, true);
+  eq(f([s, s, s, [22.5, [9, 9, 9, 9], 9]]), null);
+});
+test('every suggestion exists at the gym', () => {
+  // Random training for every exercise: the next weight must always be on the ladder.
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const day of routine.days) for (const slot of day.slots) for (const id of [slot.ex, ...slot.alts]) {
+    const ex = EX[id];
+    if (ex.kind !== 'load' && ex.kind !== 'distance') continue;
+    const all = ladder(ex, E);
+    for (let run = 0; run < 15; run++) {
+      const list = [];
+      let w = all[Math.floor(rnd() * all.length)];
+      for (let i = 0; i < 12; i++) {
+        const base = slot.lo - 3 + rnd() * (slot.hi - slot.lo + 7);
+        list.push([w, Array.from({ length: slot.sets }, () => Math.max(1, Math.round(base + rnd() * 2))), 7 + Math.floor(rnd() * 4)]);
+        const t = nextTarget({ workouts: log(id, slot, list), ex, slot, eq: E });
+        if (!all.some((v) => Math.abs(v - t.w) < 0.05)) throw new Error(`${id}: ${t.w} does not exist`);
+        if (t.reps.length !== slot.sets || t.reps.some((r) => !(r > 0))) throw new Error(`${id}: bad reps ${t.reps}`);
+        w = t.w;
+      }
+    }
+  }
+});
+test('+ and - walk the ladder', () => eq([nudge(EX['press-plano-manc'], 10, 1, E), nudge(EX['press-plano-manc'], 12.5, -1, E), nudge(EX['remo-barra'], 20, -1, E)], [12.5, 10, 20]));

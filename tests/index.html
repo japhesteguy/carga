@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Tests</title>
+<style>body{font:15px/1.4 system-ui;margin:24px}p{margin:2px 0}</style>
+<body>Running…
+<script type="module">
+  import { run } from './harness.js';
+  await import('./progression.test.js');
+  await run();
+</script>
+</body>
+</html>

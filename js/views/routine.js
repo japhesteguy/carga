@@ -1,0 +1,198 @@
+import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, hasNewRoutine } from '../store.js';
+import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm } from '../ui.js';
+import { EQUIP_NAMES } from '../equipment.js';
+import { MUSCLES } from '../stats.js';
+import { weekText } from './home.js';
+
+const caps = (s) => (s.rpe ? [s.rpe[1], s.rpeLast ?? s.rpe[1]] : null);
+
+export function routine() {
+  return `${topBar('Routine', { back: false, right: `<button class="round" data-act="go" data-to="settings" aria-label="Settings">${icon('gear')}</button>` })}
+  <p class="muted lead">${weekText()}</p>
+  ${hasNewRoutine() ? '<button class="notice" data-act="new-routine"><b>New routine available</b><span>Your history and weights stay.</span></button>' : ''}
+  <div class="list">${S.routine.days.map((d) => `<button class="row" data-act="go" data-to="plan/${d.id}"><span class="grow"><b>Día ${d.number}: ${esc(d.name)}</b><small>${plural(d.slots.length, 'exercise')}, ${plural(d.slots.filter((s) => !s.optional).reduce((n, s) => n + s.sets, 0), 'main set')}</small></span>${icon('next')}</button>`).join('')}</div>`;
+}
+
+export function plan(dayId) {
+  const d = dayOf(dayId);
+  if (!d) return topBar('Day not found');
+  return `${topBar(`Día ${d.number}: ${d.name}`)}<p class="muted lead">Tap an exercise to change it.</p>
+  <div class="list">${d.slots.map((s, i) => {
+    const ex = exOf(s.ex);
+    return `<div class="row"><button class="grow" data-act="edit-slot" data-day="${d.id}" data-slot="${s.id}"><b>${esc(ex.name)}</b><small>${plural(s.sets, 'set')}, ${rangeText({ ...s, kind: ex.kind })}${s.rpe ? `, ${rpeText(caps(s))}` : ''}${s.optional ? ', optional' : ''}</small></button>
+    <button class="round small" data-act="move-slot" data-day="${d.id}" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('up2')}</button><button class="round small" data-act="move-slot" data-day="${d.id}" data-i="${i}" data-d="1" aria-label="Move down" ${i < d.slots.length - 1 ? '' : 'disabled'}>${icon('down2')}</button></div>`;
+  }).join('')}</div><button class="btn" data-act="add-slot" data-day="${d.id}">Add an exercise</button>`;
+}
+
+const field = (label, name, value, attrs = 'inputmode="numeric"') => `<label><span>${label}</span><input name="${name}" autocomplete="off" value="${esc(value)}" ${attrs}></label>`;
+const pick = (label, name, opts, cur) => `<label><span>${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const toggle = (label, name, on, sub = '') => `<label class="toggle"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" name="${name}" ${on ? 'checked' : ''}></label>`;
+
+function slotSheet(dayId, slotId) {
+  const d = dayOf(dayId);
+  const s = d.slots.find((x) => x.id === slotId);
+  const ex = exOf(s.ex);
+  const range = ex.kind === 'load' || ex.kind === 'distance';
+  const rpes = [6, 7, 8, 9, 10].map((n) => [n, n]);
+  openSheet(`${sheetHead(ex.name)}<form id="slot" class="fields">
+    ${field('Sets', 'sets', s.sets)}
+    ${range ? `<div class="two">${field(ex.kind === 'distance' ? 'Metres from' : 'Reps from', 'lo', s.lo)}${field('to', 'hi', s.hi)}</div>` : ex.kind === 'time' ? field('Seconds', 'hi', s.hi) : ''}
+    ${s.rpe ? `<div class="two">${pick('RPE at most', 'rpe', rpes, s.rpe[1])}${pick('Last set at most', 'last', rpes, s.rpeLast ?? s.rpe[1])}</div>` : ''}
+    ${field('Rest, minutes', 'rest', mmss(s.rest), 'inputmode="text" placeholder="1:30"')}
+    ${pick('Equipment', 'equip', Object.entries(EQUIP_NAMES), ex.equip)}
+    ${ex.equip === 'machine' ? toggle('This machine has the small dial', 'dial', ex.dial ?? eq().dial) : ''}
+    ${ex.equip === 'cable' ? toggle('Labels out of order', 'shuffled', ex.cableShuffled ?? eq().cableShuffled, 'Turn off if this station is labelled in order') : ''}
+    ${toggle('Optional', 'optional', s.optional)}
+    <label><span>Note</span><textarea name="note" rows="2">${esc(s.note)}</textarea></label>
+    <button class="btn primary">Save changes</button></form><button class="btn danger" id="remove-slot">Remove from this day</button>`);
+  document.getElementById('slot').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const int = (k) => Math.round(parseFloat(f.get(k)));
+    const rest = parseRest(f.get('rest'));
+    const sets = int('sets');
+    const lo = range ? int('lo') : s.lo;
+    const hi = range || ex.kind === 'time' ? int('hi') : s.hi;
+    if (!(sets >= 1 && sets <= 12) || rest == null || (range && !(lo >= 1 && hi >= lo && hi <= 200)) || (ex.kind === 'time' && !(hi >= 5 && hi <= 900))) { toast('Check the numbers.'); return; }
+    Object.assign(s, { sets, lo: ex.kind === 'time' ? hi : lo, hi, rest, note: f.get('note').trim(), optional: f.has('optional') });
+    if (s.rpe) { const top = int('rpe'); s.rpe = [Math.min(s.rpe[0], top), top]; s.rpeLast = Math.max(top, int('last')); }
+    const equip = f.get('equip');
+    if (equip === ex.equip) {
+      if (equip === 'machine') ex.dial = f.has('dial');
+      if (equip === 'cable') ex.cableShuffled = f.has('shuffled');
+    } else { ex.equip = equip; delete ex.dial; delete ex.cableShuffled; }
+    await save('routine'); closeSheet(); app.render(); toast('Changes saved.');
+  };
+  document.getElementById('remove-slot').onclick = async () => {
+    if (!(await confirmSheet('Remove this exercise?', `${ex.name} leaves Día ${d.number}. Its history stays.`, 'Remove exercise', true))) return;
+    d.slots = d.slots.filter((x) => x !== s);
+    await save('routine'); app.render(); toast('Exercise removed.');
+  };
+}
+export function parseRest(v) {
+  const m = String(v).trim().match(/^(\d+)(?::([0-5]?\d))?$/);
+  if (!m) return null;
+  const sec = +m[1] * 60 + +(m[2] ?? 0);
+  return sec <= 900 ? sec : null;
+}
+
+function newExerciseSheet() {
+  return new Promise((resolve) => {
+    let out = null;
+    openSheet(`${sheetHead('New exercise')}<form id="new-ex" class="fields">${field('Name', 'name', '', 'required maxlength="60"')}
+      ${pick('Equipment', 'equip', Object.entries(EQUIP_NAMES), 'dumbbell')}${pick('Main muscle', 'primary', Object.entries(MUSCLES), 'chest')}
+      ${pick('Type', 'compound', [['', 'Isolation'], ['1', 'Compound']], '')}
+      ${toggle('One arm or leg at a time', 'uni', false)}
+      <button class="btn primary">Create exercise</button></form>`, { closed: () => resolve(out) });
+    document.getElementById('new-ex').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const name = f.get('name').trim();
+      if (!name) return;
+      if (Object.values(exs()).some((x) => norm(x.name) === norm(name))) { toast('You already have an exercise with that name.'); return; }
+      const equip = f.get('equip'), uni = f.has('uni');
+      const id = `own-${Date.now()}`;
+      exs()[id] = { id, name, equip, kind: 'load', primary: f.get('primary'), secondary: [], compound: !!f.get('compound'), uni, mult: (equip === 'dumbbell' || uni) ? 2 : 1 };
+      await save('routine'); out = id; closeSheet();
+    };
+  });
+}
+
+export function settings() {
+  const e = eq();
+  const b = S.settings.lastBackup;
+  return `${topBar('Settings')}
+  <h2>Backup</h2><div class="card pad"><p>${b ? `Last backup: ${relDate(b).toLowerCase()}.` : 'No backup yet.'} Your workouts are only on this phone, so save a copy to iCloud Drive now and then.</p>
+  <button class="btn primary" data-act="backup">Back up now</button><button class="btn" data-act="restore">Restore from a backup</button></div>
+  <h2>Equipment</h2><form class="card pad fields" id="equipment">
+    <div class="two">${field('Olympic bar, kg', 'barWeight', e.barWeight, 'inputmode="decimal"')}${field('EZ bar, kg', 'ezWeight', e.ezWeight, 'inputmode="decimal"')}</div>
+    <div class="two">${pick('Smallest plate, kg', 'smallestPlate', [[0.5, 0.5], [1, 1], [1.25, 1.25], [2.5, 2.5], [5, 5]], e.smallestPlate)}${field('Heaviest dumbbell, kg', 'dumbbellMax', e.dumbbellMax, 'inputmode="decimal"')}</div>
+    ${toggle('Machines have the small dial', 'dial', e.dial, 'Adds 1.1, 2.3 or 3.4 kg')}
+    ${toggle('Cable labels are out of order', 'cableShuffled', e.cableShuffled, 'Shows the plate position and its real weight')}
+    <button class="btn">Save equipment</button></form>
+  <h2>Workout</h2><div class="card pad fields">${toggle('Sound when rest ends', 'sound', S.settings.sound).replace('<input', '<input data-change="sound"')}
+    <label><span>Block starts on (Monday)</span><input type="date" data-change="block-start" value="${esc(S.routine.block.start)}"></label></div>
+  <h2>New routine</h2><div class="card pad"><p>Load a routine file. Exercises that stay keep their history and weights.</p><button class="btn" data-act="load-routine">Load routine file</button></div>
+  <p class="muted small">${plural(S.workouts.length, 'workout')} on this phone.</p>`;
+}
+
+export function afterSettings() {
+  const form = document.getElementById('equipment');
+  if (!form) return;
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = new FormData(form);
+    const num = (k) => parseFloat(String(f.get(k)).replace(',', '.'));
+    const n = { barWeight: num('barWeight'), ezWeight: num('ezWeight'), smallestPlate: num('smallestPlate'), dumbbellMax: num('dumbbellMax') };
+    if (!(n.barWeight >= 1 && n.barWeight <= 50 && n.ezWeight >= 1 && n.ezWeight <= 50 && n.dumbbellMax >= 10 && n.dumbbellMax <= 150)) { toast('Check the numbers.'); return; }
+    Object.assign(S.settings.equipment, n, { dial: f.has('dial'), cableShuffled: f.has('cableShuffled') });
+    await save('settings'); toast('Equipment saved.');
+  };
+}
+
+function pickFile() {
+  return new Promise((resolve) => {
+    const i = document.createElement('input');
+    i.type = 'file'; i.accept = '.json,application/json';
+    i.onchange = async () => { const f = i.files[0]; resolve(f ? await f.text() : null); };
+    i.oncancel = () => resolve(null);
+    i.click();
+  });
+}
+async function readFile(check) {
+  const text = await pickFile();
+  if (text == null) return null;
+  let data;
+  try { data = JSON.parse(text); } catch { toast("The file can't be read."); return null; }
+  try { return check(data); } catch (e) { toast(e instanceof TypeError ? 'This file has the wrong format.' : e.message); return null; }
+}
+
+export const routineActions = {
+  'edit-slot': (d) => slotSheet(d.day, d.slot),
+  async 'move-slot'(d) {
+    const list = dayOf(d.day).slots, i = +d.i, j = i + +d.d;
+    [list[i], list[j]] = [list[j], list[i]];
+    await save('routine'); app.render();
+  },
+  async 'add-slot'(d) {
+    let id = await exerciseSheet('Add an exercise', { allowNew: true });
+    if (id === 'new') id = await newExerciseSheet();
+    if (!id) return;
+    const ex = exOf(id);
+    const used = S.routine.days.flatMap((x) => x.slots).find((s) => s.ex === id);
+    const base = used ? { ...used } : { sets: 3, lo: ex.kind === 'max' ? null : 10, hi: ex.kind === 'max' ? null : 12, rpe: ['max', 'time'].includes(ex.kind) ? null : [8, 9], rpeLast: ['max', 'time'].includes(ex.kind) ? null : 9, rest: 90, note: '' };
+    const slot = { ...base, id: `s${Date.now()}`, ex: id, alts: [], optional: false };
+    dayOf(d.day).slots.push(slot);
+    await save('routine'); app.render(); slotSheet(d.day, slot.id);
+  },
+  async 'new-routine'() {
+    if (await confirmSheet('Use the new routine?', 'It replaces your 5 days, including changes you made here. Your history and weights stay.', 'Use new routine')) { await applyRoutine(S.bundled); app.render(); toast('New routine ready.'); }
+  },
+  async 'load-routine'() {
+    const r = await readFile(checkRoutine);
+    if (r && await confirmSheet('Use this routine?', `${plural(r.days.length, 'day')}, starting ${r.block.start}. It replaces your current days. Your history and weights stay.`, 'Use this routine')) { await applyRoutine(r); app.go('routine'); toast('New routine ready.'); }
+  },
+  async backup() {
+    const name = `carga-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([JSON.stringify(backupData())], name, { type: 'application/json' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+      else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(file); a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      }
+    } catch (e) { if (e.name !== 'AbortError') toast("The backup couldn't be saved. Try again."); return; }
+    S.settings.lastBackup = Date.now(); await save('settings'); app.render(); toast('Backup created.');
+  },
+  async restore() {
+    const b = await readFile(checkBackup);
+    if (!b) return;
+    if (!(await confirmSheet('Replace everything on this phone?', `The backup from ${b.date.slice(0, 10)} has ${plural(b.workouts.length, 'workout')}. This phone has ${S.workouts.length}, and they will be replaced.`, 'Restore backup', true))) return;
+    try { await restore(b); app.go('home'); toast(`${plural(S.workouts.length, 'workout')} restored.`); } catch (e) { console.error(e); toast("The backup couldn't be restored. Nothing changed."); }
+  },
+};
+export const routineChanges = {
+  async sound(_, el) { S.settings.sound = el.checked; await save('settings'); },
+  async 'block-start'(v) { if (!/^\d{4}-\d\d-\d\d$/.test(v)) return; S.routine.block.start = v; await save('routine'); toast(weekText()); },
+};

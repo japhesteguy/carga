@@ -1,0 +1,1713 @@
+{
+ "version": 1,
+ "name": "Estética e hipertrofia",
+ "block": {
+  "start": "2026-12-21",
+  "phases": [
+   "calibration",
+   "full",
+   "full",
+   "full",
+   "full",
+   "deload"
+  ]
+ },
+ "exercises": {
+  "press-plano-manc": {
+   "name": "Press Plano con Mancuernas",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "chest",
+   "secondary": [
+    "triceps",
+    "front-delts"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 2
+  },
+  "press-inclinado-manc": {
+   "name": "Press Inclinado con Mancuernas",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "chest",
+   "secondary": [
+    "triceps",
+    "front-delts"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 2
+  },
+  "peck-deck": {
+   "name": "Aperturas Peck Deck",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "chest",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "press-hombros-manc": {
+   "name": "Press de Hombros con Mancuernas",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "front-delts",
+   "secondary": [
+    "triceps",
+    "side-delts"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 2
+  },
+  "vuelos-lat-manc": {
+   "name": "Vuelos Laterales con Mancuernas",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "side-delts",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 2
+  },
+  "ext-triceps-polea": {
+   "name": "Extensión de Tríceps en Polea",
+   "equip": "cable",
+   "kind": "load",
+   "primary": "triceps",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "ext-triceps-cabeza": {
+   "name": "Extensión de Tríceps Sobre Cabeza en Polea",
+   "equip": "cable",
+   "kind": "load",
+   "primary": "triceps",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "flexiones-fallo": {
+   "name": "Flexiones al Fallo",
+   "equip": "bodyweight",
+   "kind": "max",
+   "primary": null,
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "crunch-polea": {
+   "name": "Crunch en Polea",
+   "equip": "cable",
+   "kind": "load",
+   "primary": "abs",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "elev-piernas": {
+   "name": "Elevación de Piernas Tumbado",
+   "equip": "heels",
+   "kind": "load",
+   "primary": "abs",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "dominadas-neutro": {
+   "name": "Dominadas Agarre Neutro",
+   "equip": "bodyload",
+   "kind": "load",
+   "primary": "lats",
+   "secondary": [
+    "biceps",
+    "mid-back"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "remo-barra": {
+   "name": "Remo con Barra de Pie",
+   "equip": "barbell",
+   "kind": "load",
+   "primary": "mid-back",
+   "secondary": [
+    "lats",
+    "biceps",
+    "rear-delts"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "remo-maq-pecho": {
+   "name": "Remo en Máquina con Pecho Apoyado",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "mid-back",
+   "secondary": [
+    "lats",
+    "biceps",
+    "rear-delts"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "pull-over": {
+   "name": "Pull Over",
+   "equip": "cable",
+   "kind": "load",
+   "primary": "lats",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "peck-deck-inverso": {
+   "name": "Peck Deck Inverso",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "rear-delts",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "vuelos-lat-polea": {
+   "name": "Vuelos Laterales en Polea",
+   "equip": "cable",
+   "kind": "load",
+   "primary": "side-delts",
+   "secondary": [],
+   "compound": false,
+   "uni": true,
+   "mult": 2
+  },
+  "curl-inclinado": {
+   "name": "Curl Inclinado con Mancuernas",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "biceps",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 2
+  },
+  "curl-barra": {
+   "name": "Curl de Bíceps con Barra",
+   "equip": "barbell",
+   "kind": "load",
+   "primary": "biceps",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "curl-mancuerna": {
+   "name": "Curl de Bíceps con Mancuerna",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "biceps",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 2
+  },
+  "curl-inverso-ez": {
+   "name": "Curl Inverso con Barra EZ",
+   "equip": "ez",
+   "kind": "load",
+   "primary": "forearms",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "paseo-granjero": {
+   "name": "Paseo del Granjero",
+   "equip": "dumbbell",
+   "kind": "distance",
+   "primary": "forearms",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 0
+  },
+  "bulgara-manc": {
+   "name": "Sentadilla Búlgara con Mancuernas",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "quads",
+   "secondary": [
+    "glutes"
+   ],
+   "compound": true,
+   "uni": true,
+   "mult": 4
+  },
+  "prensa": {
+   "name": "Prensa de Piernas",
+   "equip": "legpress",
+   "kind": "load",
+   "primary": "quads",
+   "secondary": [
+    "glutes"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "ext-cuadriceps": {
+   "name": "Extensión de Cuádriceps en Máquina",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "quads",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "curl-femoral": {
+   "name": "Curl Femoral en Máquina",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "hamstrings",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "aductores": {
+   "name": "Máquina de Aductores",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "adductors",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "abductores": {
+   "name": "Máquina de Abductores",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "glute-med",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "talones-pie": {
+   "name": "Elevación de Talones de Pie",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "calves",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "talones-prensa": {
+   "name": "Elevación de Talones en la Prensa",
+   "equip": "legpress",
+   "kind": "load",
+   "primary": "calves",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "fondos-pecho": {
+   "name": "Fondos de Pecho en Paralelas",
+   "equip": "bodyload",
+   "kind": "load",
+   "primary": "chest",
+   "secondary": [
+    "triceps",
+    "front-delts"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "press-inclinado-maq": {
+   "name": "Press de Pecho Inclinado en Máquina",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "chest",
+   "secondary": [
+    "triceps",
+    "front-delts"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "cruce-poleas-bajo": {
+   "name": "Cruce de Poleas Bajo a Alto",
+   "equip": "cable",
+   "kind": "load",
+   "primary": "chest",
+   "secondary": [
+    "front-delts"
+   ],
+   "compound": false,
+   "uni": true,
+   "mult": 2
+  },
+  "jalon-cerrado": {
+   "name": "Jalón al Pecho Agarre Cerrado",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "lats",
+   "secondary": [
+    "biceps",
+    "mid-back"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "jalon-supino": {
+   "name": "Jalón Supino en Máquina",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "lats",
+   "secondary": [
+    "biceps",
+    "mid-back"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "remo-t": {
+   "name": "Remo en T",
+   "equip": "tbar",
+   "kind": "load",
+   "primary": "mid-back",
+   "secondary": [
+    "lats",
+    "biceps",
+    "rear-delts"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "remo-manc": {
+   "name": "Remo con Mancuerna a Un Brazo",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "mid-back",
+   "secondary": [
+    "lats",
+    "biceps",
+    "rear-delts"
+   ],
+   "compound": true,
+   "uni": true,
+   "mult": 2
+  },
+  "vuelo-post-polea": {
+   "name": "Vuelo Posterior en Polea a un Brazo",
+   "equip": "cable",
+   "kind": "load",
+   "primary": "rear-delts",
+   "secondary": [],
+   "compound": false,
+   "uni": true,
+   "mult": 2
+  },
+  "predicador-ez": {
+   "name": "Curl Predicador con Barra EZ",
+   "equip": "ez",
+   "kind": "load",
+   "primary": "biceps",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "predicador-recta": {
+   "name": "Curl Predicador con Barra Recta",
+   "equip": "barbell",
+   "kind": "load",
+   "primary": "biceps",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "curl-martillo": {
+   "name": "Curl Martillo con Mancuernas",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "biceps",
+   "secondary": [
+    "forearms"
+   ],
+   "compound": false,
+   "uni": false,
+   "mult": 2
+  },
+  "rompecraneos-ez": {
+   "name": "Rompecráneos con Barra EZ en Banco Inclinado",
+   "equip": "ez",
+   "kind": "load",
+   "primary": "triceps",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "curl-muneca": {
+   "name": "Curl de Muñeca",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "forearms",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 2
+  },
+  "ext-muneca": {
+   "name": "Extensión de Muñeca con Mancuerna",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "forearms",
+   "secondary": [],
+   "compound": false,
+   "uni": true,
+   "mult": 2
+  },
+  "rockies": {
+   "name": "Rockies con Peso",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "abs",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "estocada-inversa": {
+   "name": "Estocada Inversa con Mancuernas",
+   "equip": "dumbbell",
+   "kind": "load",
+   "primary": "quads",
+   "secondary": [
+    "glutes"
+   ],
+   "compound": true,
+   "uni": true,
+   "mult": 4
+  },
+  "prensa-pies-altos": {
+   "name": "Prensa de Piernas Pies Altos",
+   "equip": "legpress",
+   "kind": "load",
+   "primary": "quads",
+   "secondary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "compound": true,
+   "uni": false,
+   "mult": 1
+  },
+  "talones-sentado": {
+   "name": "Elevación de Talones Sentado",
+   "equip": "machine",
+   "kind": "load",
+   "primary": "calves",
+   "secondary": [],
+   "compound": false,
+   "uni": false,
+   "mult": 1
+  },
+  "plancha-lateral": {
+   "name": "Plancha Lateral",
+   "equip": "bodyweight",
+   "kind": "time",
+   "primary": "obliques",
+   "secondary": [],
+   "compound": false,
+   "uni": true,
+   "mult": 0
+  }
+ },
+ "days": [
+  {
+   "id": "d1",
+   "number": 1,
+   "name": "Empuje",
+   "weekday": 1,
+   "slots": [
+    {
+     "id": "d1-1",
+     "ex": "press-plano-manc",
+     "alts": [],
+     "sets": 4,
+     "lo": 8,
+     "hi": 10,
+     "goal": "4 x 8-10",
+     "rpe": [
+      8,
+      8
+     ],
+     "rpeLast": 8,
+     "rest": 180,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d1-2",
+     "ex": "press-inclinado-manc",
+     "alts": [],
+     "sets": 4,
+     "lo": 8,
+     "hi": 10,
+     "goal": "4 x 8-10",
+     "rpe": [
+      8,
+      8
+     ],
+     "rpeLast": 8,
+     "rest": 150,
+     "note": "Pecho superior",
+     "optional": false
+    },
+    {
+     "id": "d1-3",
+     "ex": "peck-deck",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 12-15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Estiramiento controlado abajo",
+     "optional": false
+    },
+    {
+     "id": "d1-4",
+     "ex": "press-hombros-manc",
+     "alts": [],
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "goal": "3 x 8-10",
+     "rpe": [
+      8,
+      8
+     ],
+     "rpeLast": 8,
+     "rest": 150,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d1-5",
+     "ex": "vuelos-lat-manc",
+     "alts": [],
+     "sets": 4,
+     "lo": 12,
+     "hi": 15,
+     "goal": "4 x 12-15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Deltoides lateral",
+     "optional": false
+    },
+    {
+     "id": "d1-6",
+     "ex": "ext-triceps-polea",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d1-7",
+     "ex": "ext-triceps-cabeza",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Cabeza larga, estiramiento arriba",
+     "optional": false
+    },
+    {
+     "id": "d1-8",
+     "ex": "flexiones-fallo",
+     "alts": [],
+     "sets": 1,
+     "lo": null,
+     "hi": null,
+     "goal": "1 serie",
+     "rpe": null,
+     "rpeLast": null,
+     "rest": 0,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d1-9",
+     "ex": "crunch-polea",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Tensión constante, ideal para hipertrofia",
+     "optional": false
+    },
+    {
+     "id": "d1-10",
+     "ex": "elev-piernas",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Descenso controlado",
+     "optional": false
+    }
+   ],
+   "warmup": [
+    {
+     "name": "Balanceos horizontales y círculos de brazos",
+     "dose": "12-15 reps en cada dirección, a velocidad media y controlada. Usá un palo o una banda liviana si hay"
+    },
+    {
+     "name": "Flexiones escapulares (de rodillas o en plancha, codos bloqueados)",
+     "dose": "10-15 reps: 1 s empujando hacia afuera y 1 s retrayendo"
+    },
+    {
+     "name": "Rotaciones externas del manguito rotador (horizontal y vertical, con banda o polea)",
+     "dose": "12-15 reps por lado"
+    },
+    {
+     "name": "Series de aproximación",
+     "dose": "1-2 series livianas de press plano con mancuernas (~50% del peso de trabajo) antes de las series efectivas"
+    }
+   ],
+   "cooldown": [
+    {
+     "name": "Estiramiento de pecho en el marco de la puerta",
+     "dose": "Brazos a 90°, inclinate suavemente hacia adelante para abrir pectorales y deltoides anteriores"
+    },
+    {
+     "name": "Estiramiento de tríceps sobre la cabeza",
+     "dose": "Codo flexionado detrás de la cabeza, tirá suavemente hacia abajo para alargar la cabeza larga del tríceps, después de las extensiones en polea sobre cabeza"
+    },
+    {
+     "name": "Estiramiento de hombro con el brazo cruzado",
+     "dose": "Llevá el brazo cruzado sobre el pecho para soltar el deltoides lateral y el posterior"
+    },
+    {
+     "name": "Estiramiento de flexores de cadera de rodillas",
+     "dose": "30 s por lado. Ayuda a controlar la inclinación pélvica anterior después del trabajo de abdomen de pie"
+    }
+   ]
+  },
+  {
+   "id": "d2",
+   "number": 2,
+   "name": "Tirón",
+   "weekday": 2,
+   "slots": [
+    {
+     "id": "d2-1",
+     "ex": "dominadas-neutro",
+     "alts": [],
+     "sets": 4,
+     "lo": 6,
+     "hi": 10,
+     "goal": "4 x 6-10",
+     "rpe": [
+      8,
+      8
+     ],
+     "rpeLast": 8,
+     "rest": 150,
+     "note": "Si no salen 6, usar asistida/banda elástica",
+     "optional": false
+    },
+    {
+     "id": "d2-2",
+     "ex": "remo-barra",
+     "alts": [],
+     "sets": 4,
+     "lo": 8,
+     "hi": 10,
+     "goal": "4 x 8-10",
+     "rpe": [
+      8,
+      8
+     ],
+     "rpeLast": 8,
+     "rest": 180,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d2-3",
+     "ex": "remo-maq-pecho",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 10-12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 120,
+     "note": "Espalda media y dorsal. Pecho pegado al apoyo, apretá las escápulas 1 s al final del tirón, CODOS PEGADOS AL CUERPO",
+     "optional": false
+    },
+    {
+     "id": "d2-4",
+     "ex": "pull-over",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Estiramiento del dorsal abajo",
+     "optional": false
+    },
+    {
+     "id": "d2-5",
+     "ex": "peck-deck-inverso",
+     "alts": [],
+     "sets": 4,
+     "lo": 12,
+     "hi": 15,
+     "goal": "4 x 15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Deltoides posterior, apretón lento arriba, sin balanceo",
+     "optional": false
+    },
+    {
+     "id": "d2-6",
+     "ex": "vuelos-lat-polea",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Deltoides lateral (ancho de hombros)",
+     "optional": false
+    },
+    {
+     "id": "d2-7",
+     "ex": "curl-inclinado",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 10-12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Cabeza larga del bíceps, estiramiento abajo",
+     "optional": false
+    },
+    {
+     "id": "d2-8",
+     "ex": "curl-barra",
+     "alts": [
+      "curl-mancuerna"
+     ],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 10-12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d2-9",
+     "ex": "curl-inverso-ez",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 12-15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Braquiorradial (parte alta del antebrazo)",
+     "optional": true
+    },
+    {
+     "id": "d2-10",
+     "ex": "paseo-granjero",
+     "alts": [],
+     "sets": 3,
+     "lo": 30,
+     "hi": 40,
+     "goal": "3 x 30-40 m",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Pesado. Agarre, antebrazos y trapecios",
+     "optional": true
+    }
+   ],
+   "warmup": [
+    {
+     "name": "Balanceos y círculos de brazos",
+     "dose": "12-15 reps en cada dirección"
+    },
+    {
+     "name": "Flexiones escapulares (o retracciones escapulares de rodillas)",
+     "dose": "10-15 reps"
+    },
+    {
+     "name": "Estiramientos dinámicos laterales de dorsal",
+     "dose": "Inclinate con el torso de lado a lado, 10 reps por lado"
+    },
+    {
+     "name": "Postura del niño a cobra dinámica",
+     "dose": "10-12 reps suaves y controladas, sin sostener, para movilidad torácica y lumbar"
+    },
+    {
+     "name": "Rotaciones externas del manguito rotador (banda o polea)",
+     "dose": "12-15 reps por lado"
+    },
+    {
+     "name": "Series de aproximación",
+     "dose": "1-2 series livianas de remo con barra (~50% del peso de trabajo) antes de tus 4 x 8-10"
+    }
+   ],
+   "cooldown": [
+    {
+     "name": "Colgarse de la barra (dead hang)",
+     "dose": "30 s para descomprimir la columna y estirar los dorsales después de los remos y las dominadas"
+    },
+    {
+     "name": "Estiramiento de bíceps contra la pared",
+     "dose": "Palma apoyada plana en la pared a la altura del hombro, rotá el torso hacia el lado contrario para soltar la cabeza larga del bíceps"
+    },
+    {
+     "name": "Postura del niño",
+     "dose": "Sentate hacia atrás con los brazos extendidos al frente para relajar dorsales y zona lumbar"
+    },
+    {
+     "name": "Rotación torácica (thread the needle)",
+     "dose": "30 s por lado, para soltar el deltoides posterior y la espalda media"
+    }
+   ]
+  },
+  {
+   "id": "d3",
+   "number": 3,
+   "name": "Piernas A",
+   "weekday": 3,
+   "slots": [
+    {
+     "id": "d3-1",
+     "ex": "bulgara-manc",
+     "alts": [],
+     "sets": 4,
+     "lo": 8,
+     "hi": 10,
+     "goal": "4 x 8-10 por pierna",
+     "rpe": [
+      8,
+      8
+     ],
+     "rpeLast": 8,
+     "rest": 180,
+     "note": "Pie de atrás en un banco, bajá controlado. Sin spotter: si fallás, soltás las mancuernas a los costados",
+     "optional": false
+    },
+    {
+     "id": "d3-2",
+     "ex": "prensa",
+     "alts": [],
+     "sets": 4,
+     "lo": 10,
+     "hi": 12,
+     "goal": "4 x 10-12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 120,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d3-3",
+     "ex": "ext-cuadriceps",
+     "alts": [],
+     "sets": 4,
+     "lo": 12,
+     "hi": 15,
+     "goal": "4 x 12-15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Excéntrico lento",
+     "optional": false
+    },
+    {
+     "id": "d3-4",
+     "ex": "curl-femoral",
+     "alts": [],
+     "sets": 4,
+     "lo": 10,
+     "hi": 12,
+     "goal": "4 x 10-12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Controlado",
+     "optional": false
+    },
+    {
+     "id": "d3-5",
+     "ex": "aductores",
+     "alts": [],
+     "sets": 4,
+     "lo": 12,
+     "hi": 15,
+     "goal": "4 x 15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Apretón de 3 segundos",
+     "optional": false
+    },
+    {
+     "id": "d3-6",
+     "ex": "abductores",
+     "alts": [],
+     "sets": 3,
+     "lo": 15,
+     "hi": 20,
+     "goal": "3 x 15-20",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Glúteo medio. Pausa de 1 s con las piernas abiertas",
+     "optional": false
+    },
+    {
+     "id": "d3-7",
+     "ex": "talones-pie",
+     "alts": [
+      "talones-prensa"
+     ],
+     "sets": 4,
+     "lo": 10,
+     "hi": 12,
+     "goal": "4 x 10-12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Bajá hasta estirar el gemelo, pausa de 1 s abajo y arriba",
+     "optional": false
+    },
+    {
+     "id": "d3-8",
+     "ex": "crunch-polea",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Tensión constante, ideal para hipertrofia",
+     "optional": false
+    },
+    {
+     "id": "d3-9",
+     "ex": "elev-piernas",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Descenso controlado",
+     "optional": false
+    }
+   ],
+   "warmup": [
+    {
+     "name": "Balanceos de piernas (adelante y atrás, y de lado a lado)",
+     "dose": "10-15 reps por pierna en cada dirección"
+    },
+    {
+     "name": "Secuencia dinámica de isquios a sentadilla profunda",
+     "dose": "Bajá en bisagra de cadera hasta sentir los isquios (1 s) y después en sentadilla profunda para los cuádriceps (1 s). 8-10 reps"
+    },
+    {
+     "name": "Estocadas laterales (o balanceos de aductores de rodillas)",
+     "dose": "10-12 reps por lado, pecho erguido, para abrir la cara interna del muslo antes de las búlgaras y de la máquina de aductores"
+    },
+    {
+     "name": "Series de aproximación",
+     "dose": "1 serie con peso corporal o liviana de sentadilla búlgara por pierna y 1 serie liviana de prensa antes de las series efectivas"
+    }
+   ],
+   "cooldown": [
+    {
+     "name": "Estiramiento de cuádriceps acostado o parado",
+     "dose": "Talón al glúteo y rodillas juntas. Foco en el recto femoral después de las extensiones"
+    },
+    {
+     "name": "Postura de mariposa",
+     "dose": "Plantas de los pies juntas, empujá suavemente las rodillas hacia afuera para los aductores"
+    },
+    {
+     "name": "Estiramiento de flexores de cadera de rodillas",
+     "dose": "Clave después de las búlgaras pesadas y de las elevaciones de piernas"
+    },
+    {
+     "name": "Estiramiento de gemelos en la pared",
+     "dose": "Pierna de atrás estirada y talón apoyado: rodilla recta para el gastrocnemio, rodilla flexionada para el sóleo"
+    }
+   ]
+  },
+  {
+   "id": "d4",
+   "number": 4,
+   "name": "La Armadura",
+   "weekday": 4,
+   "slots": [
+    {
+     "id": "d4-1",
+     "ex": "fondos-pecho",
+     "alts": [],
+     "sets": 3,
+     "lo": 8,
+     "hi": 12,
+     "goal": "3 x 8-12",
+     "rpe": [
+      8,
+      8
+     ],
+     "rpeLast": 8,
+     "rest": 150,
+     "note": "Pecho inferior y tríceps. Codos algo abiertos, bajá hasta ~90° de codo sin pasarte (cuida el hombro). Si no salen 8, usá la máquina asistida; si pasás de 12, sumá lastre",
+     "optional": false
+    },
+    {
+     "id": "d4-2",
+     "ex": "press-inclinado-maq",
+     "alts": [
+      "cruce-poleas-bajo"
+     ],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 12-15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 120,
+     "note": "Pecho superior",
+     "optional": false
+    },
+    {
+     "id": "d4-3",
+     "ex": "jalon-cerrado",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 120,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d4-4",
+     "ex": "jalon-supino",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 120,
+     "note": "Dorsal",
+     "optional": false
+    },
+    {
+     "id": "d4-5",
+     "ex": "remo-t",
+     "alts": [
+      "remo-manc"
+     ],
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "goal": "3 x 8-10",
+     "rpe": [
+      8,
+      8
+     ],
+     "rpeLast": 8,
+     "rest": 120,
+     "note": "Espalda media",
+     "optional": false
+    },
+    {
+     "id": "d4-6",
+     "ex": "vuelos-lat-polea",
+     "alts": [],
+     "sets": 4,
+     "lo": 12,
+     "hi": 15,
+     "goal": "4 x 15/brazo",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d4-7",
+     "ex": "vuelo-post-polea",
+     "alts": [],
+     "sets": 4,
+     "lo": 12,
+     "hi": 15,
+     "goal": "4 x 15/brazo",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Deltoides posterior",
+     "optional": false
+    },
+    {
+     "id": "d4-8",
+     "ex": "predicador-ez",
+     "alts": [
+      "predicador-recta"
+     ],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 10-12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Bíceps cabeza corta. Bajada controlada, sin rebotar abajo ni bloquear el codo",
+     "optional": false
+    },
+    {
+     "id": "d4-9",
+     "ex": "curl-martillo",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 10-12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d4-10",
+     "ex": "rompecraneos-ez",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d4-11",
+     "ex": "ext-triceps-cabeza",
+     "alts": [],
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "goal": "3 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d4-12",
+     "ex": "flexiones-fallo",
+     "alts": [],
+     "sets": 1,
+     "lo": null,
+     "hi": null,
+     "goal": "1 serie",
+     "rpe": null,
+     "rpeLast": null,
+     "rest": 0,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d4-13",
+     "ex": "curl-muneca",
+     "alts": [],
+     "sets": 3,
+     "lo": 15,
+     "hi": 20,
+     "goal": "3 x 15-20",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Antebrazo flexores",
+     "optional": true
+    },
+    {
+     "id": "d4-14",
+     "ex": "ext-muneca",
+     "alts": [],
+     "sets": 3,
+     "lo": 15,
+     "hi": 20,
+     "goal": "3 x 15-20",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Antebrazo extensores, equilibra el curl de muñeca",
+     "optional": true
+    },
+    {
+     "id": "d4-15",
+     "ex": "rockies",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "",
+     "optional": true
+    }
+   ],
+   "warmup": [
+    {
+     "name": "Balanceos y círculos de brazos",
+     "dose": "12-15 reps en cada dirección"
+    },
+    {
+     "name": "Flexiones escapulares",
+     "dose": "10-15 reps"
+    },
+    {
+     "name": "Estiramientos dinámicos laterales de dorsal + postura del niño a cobra",
+     "dose": "8-10 reps"
+    },
+    {
+     "name": "Rotaciones externas del manguito rotador (banda o polea)",
+     "dose": "12-15 reps por lado. Más importante todavía antes de los fondos en paralelas"
+    },
+    {
+     "name": "Entrada en calor de muñecas (foco extra hoy)",
+     "dose": "20 círculos en cada sentido, más balanceos suaves apoyando las palmas hacia abajo y hacia arriba, si vas a hacer el bloque opcional de antebrazo o curl de muñeca"
+    },
+    {
+     "name": "Series de aproximación",
+     "dose": "1 serie liviana de press inclinado en máquina o de fondos asistidos antes de las series efectivas"
+    }
+   ],
+   "cooldown": [
+    {
+     "name": "Estiramiento de pecho en el marco de la puerta",
+     "dose": "Ángulo bajo o medio para soltar los pectorales después de los fondos"
+    },
+    {
+     "name": "Estiramiento de bíceps contra la pared",
+     "dose": "Suelta la cabeza corta y la larga después del predicador y el martillo"
+    },
+    {
+     "name": "Estiramiento de tríceps sobre la cabeza",
+     "dose": "Suelta la cabeza larga después de los rompecráneos con EZ y las extensiones en polea"
+    },
+    {
+     "name": "Estiramiento de flexores y extensores del antebrazo",
+     "dose": "Tirá suavemente los dedos hacia atrás (palma arriba) y hacia abajo (palma abajo), si hiciste el bloque opcional de antebrazo"
+    }
+   ]
+  },
+  {
+   "id": "d5",
+   "number": 5,
+   "name": "Piernas B",
+   "weekday": 5,
+   "slots": [
+    {
+     "id": "d5-1",
+     "ex": "estocada-inversa",
+     "alts": [],
+     "sets": 4,
+     "lo": 8,
+     "hi": 10,
+     "goal": "4 x 8-10 por pierna",
+     "rpe": [
+      8,
+      8
+     ],
+     "rpeLast": 8,
+     "rest": 150,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d5-2",
+     "ex": "prensa-pies-altos",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 12-15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 120,
+     "note": "Más glúteo e isquios",
+     "optional": false
+    },
+    {
+     "id": "d5-3",
+     "ex": "curl-femoral",
+     "alts": [],
+     "sets": 4,
+     "lo": 12,
+     "hi": 15,
+     "goal": "4 x 12-15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Controlado",
+     "optional": false
+    },
+    {
+     "id": "d5-4",
+     "ex": "ext-cuadriceps",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Excéntrico lento",
+     "optional": false
+    },
+    {
+     "id": "d5-5",
+     "ex": "aductores",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Apretón de 3 segundos",
+     "optional": false
+    },
+    {
+     "id": "d5-6",
+     "ex": "talones-sentado",
+     "alts": [
+      "talones-prensa"
+     ],
+     "sets": 3,
+     "lo": 15,
+     "hi": 20,
+     "goal": "3 x 15-20",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Pausa de 1 s abajo",
+     "optional": false
+    },
+    {
+     "id": "d5-7",
+     "ex": "vuelos-lat-manc",
+     "alts": [],
+     "sets": 3,
+     "lo": 15,
+     "hi": 20,
+     "goal": "3 x 15-20",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 10,
+     "rest": 90,
+     "note": "Deltoides lateral, pesos livianos y control",
+     "optional": false
+    },
+    {
+     "id": "d5-8",
+     "ex": "plancha-lateral",
+     "alts": [],
+     "sets": 3,
+     "lo": 60,
+     "hi": 60,
+     "goal": "3 x 1:00",
+     "rpe": null,
+     "rpeLast": null,
+     "rest": 90,
+     "note": "",
+     "optional": false
+    },
+    {
+     "id": "d5-9",
+     "ex": "crunch-polea",
+     "alts": [],
+     "sets": 3,
+     "lo": 12,
+     "hi": 15,
+     "goal": "3 x 15",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Tensión constante, ideal para hipertrofia",
+     "optional": false
+    },
+    {
+     "id": "d5-10",
+     "ex": "elev-piernas",
+     "alts": [],
+     "sets": 2,
+     "lo": 10,
+     "hi": 12,
+     "goal": "2 x 12",
+     "rpe": [
+      8,
+      9
+     ],
+     "rpeLast": 9,
+     "rest": 90,
+     "note": "Descenso controlado",
+     "optional": false
+    }
+   ],
+   "warmup": [
+    {
+     "name": "Balanceos de piernas (adelante y atrás, y de lado a lado)",
+     "dose": "10-15 reps por pierna en cada dirección"
+    },
+    {
+     "name": "Secuencia dinámica de isquios a sentadilla profunda",
+     "dose": "8-10 reps"
+    },
+    {
+     "name": "Estocadas laterales o balanceos de aductores de rodillas",
+     "dose": "10 reps por lado"
+    },
+    {
+     "name": "Series de aproximación",
+     "dose": "1 serie liviana de estocada inversa por pierna y 1 serie liviana de prensa antes de tus 4 x 8-10"
+    }
+   ],
+   "cooldown": [
+    {
+     "name": "Estiramiento de glúteo en figura 4 (acostado)",
+     "dose": "Tobillo sobre la rodilla contraria, llevá el muslo hacia vos para estirar los glúteos después de las estocadas inversas y la prensa con pies altos"
+    },
+    {
+     "name": "Estiramiento de isquios acostado o sentado",
+     "dose": "Pierna estirada llevada suavemente hacia el pecho para soltar después de las 4 series de curl femoral"
+    },
+    {
+     "name": "Postura de mariposa",
+     "dose": "30 s para los aductores"
+    },
+    {
+     "name": "Estiramiento de gemelos en la pared",
+     "dose": "30 s por lado"
+    },
+    {
+     "name": "Postura del niño",
+     "dose": "30-60 s para descomprimir la zona lumbar después de las planchas laterales y los crunch en polea"
+    }
+   ]
+  }
+ ]
+}
