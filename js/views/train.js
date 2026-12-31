@@ -80,7 +80,7 @@ export function train() {
   const stall = !e.sets.length && stallOf(e);
   const first = a.cur === 0 && !e.sets.length && dayOf(a.dayId)?.warmup.length;
   return `<div class="train"><header class="top"><button class="round" data-act="go" data-to="home" aria-label="Back to Home, the workout stays open">${icon('down')}</button>
-    <button class="where" data-act="exercise-list"><b>${a.cur + 1} of ${a.entries.length}</b>${icon('list')}</button><button class="pill finish" data-act="finish">Finish</button></header>
+    <button class="where" data-act="exercise-list"><b>${a.cur + 1} of ${a.entries.length}</b>${icon('list')}</button><button class="round" data-act="discard" aria-label="Discard workout">${icon('trash')}</button><button class="pill finish" data-act="finish">Finish</button></header>
   <div class="segs" aria-hidden="true">${a.entries.map((x, i) => `<i class="${i === a.cur ? 'cur' : isDone(x) ? 'ok' : ''}"></i>`).join('')}</div>
   <div class="train-main">
     <div class="name"><h1>${esc(ex.name)}</h1><button class="round small" data-act="swap" aria-label="Swap exercise">${icon('swap')}</button></div>
@@ -183,8 +183,12 @@ export const trainActions = {
   warmup() { openSheet(`${sheetHead('Warm-up')}${stretchList(dayOf(S.active.dayId).warmup)}<button class="btn primary" data-act="close-sheet">Ready</button>`); },
   stall() { stallSheet(cur()); },
   async discard() {
-    if (!(await confirmSheet('Discard this workout?', 'The sets you logged today will be deleted. This cannot be undone.', 'Discard workout', true))) return;
-    S.active = null; await save('active'); app.go('home');
+    if (!S.active) return;
+    const sets = S.active.entries.reduce((n, e) => n + e.sets.length, 0);
+    const text = sets ? `${sets === 1 ? 'The set' : `The ${sets} sets`} you logged will be deleted. This cannot be undone.` : 'You have no sets logged. It will not appear in your history.';
+    if (!(await confirmSheet('Discard this workout?', text, 'Discard workout', true))) return;
+    editing = null;
+    S.active = null; await save('active'); app.go('home'); toast('Workout discarded.');
   },
   async finish() {
     const a = S.active;

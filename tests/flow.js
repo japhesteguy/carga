@@ -104,6 +104,19 @@ export async function flow() {
   await click('#yes', 200);
   check('finish from any exercise', [S.active, S.workouts.length, location.hash.startsWith('#done/')], [null, count + 1, true]);
 
+  // Discarding, from the workout and from Home: always asks, and Cancel keeps everything
+  const kept = S.workouts.length;
+  await startWorkout('d1'); await go('train');
+  S.active.entries[0].sets.push({ w: 20, reps: 8, rpe: 8, t: Date.now() });
+  await click('.train .top [data-act="discard"]');
+  check('discard asks first', [$('#sheet h2')?.textContent, $('#sheet p')?.textContent.startsWith('The set you logged')], ['Discard this workout?', true]);
+  await click('#sheet .btn[data-act="close-sheet"]');
+  check('cancel keeps the workout', S.active?.entries[0].sets.length, 1);
+  await go('home');
+  await click('.day-card[data-day="d1"] [data-act="discard"]');
+  await click('#yes', 200);
+  check('discard deletes only the open workout', [S.active, await getKV('active'), S.workouts.length, (await getWorkouts()).length, location.hash], [null, null, kept, kept, '#home']);
+
   // Correct a past set: the next target must follow
   const slot = slotOf('d5-1');
   const t1 = target(slot, slot.ex, 'full');

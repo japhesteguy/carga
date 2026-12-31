@@ -37,7 +37,7 @@ function dayCard(day, { today, done }) {
       <span class="muted">${plural(main.length, 'exercise')}, ${plural(sets, 'set')}</span>
     </button>
     <button class="btn ${done && !active ? '' : 'primary'}" data-act="start" data-day="${day.id}">${active ? 'Resume' : done ? 'Start again' : 'Start'}</button>
-    ${active ? '<button class="btn" data-act="finish">Finish workout now</button>' : ''}
+    ${active ? '<button class="btn" data-act="finish">Finish workout now</button><button class="link danger" data-act="discard">Discard workout</button>' : ''}
   </article>`;
 }
 
