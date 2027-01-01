@@ -14,10 +14,15 @@ Plain HTML, CSS and JavaScript: no build step, no account, no server. Data stays
 - Small changes: Routine tab in the app.
 - New block: `py tools/build_routine.py "<routine.xlsx>" <version> <start date, YYYY-MM-DD>`, using a higher version number each time.
 
+- Anyone else's routine: the Claude skill in `skills/carga-routine` turns a photo, spreadsheet or text into a routine file. Load it in Settings, **Load routine file**.
+
+Warm-up sets show as a yellow W above set 1 and never count towards progression, records or volume. Change how many in Routine, on each exercise. For a new block, check `WARM` in `tools/build_routine.py`.
+
 After any change to the files, raise `VERSION` in `sw.js`. Installed phones then offer an update.
 
 ## Work on it
 
 - `py tools/serve.py`, then open http://localhost:8765
 - Tests: http://localhost:8765/tests/index.html (progression rules)
+- Tests of the routine skill: `py tests/skill_routine_test.py`. Run them after changing muscles, equipment or `data/routine.json`.
 - `tests/flow.js` uses the whole app like a person would. It erases the data of the browser it runs in.
