@@ -1,7 +1,7 @@
 // App state in memory, mirrored to IndexedDB after every change.
 import * as db from './db.js';
 import { DEFAULT_EQUIPMENT } from './equipment.js';
-import { blockWeek, blockStart, nextTarget, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
+import { blockWeek, blockStart, nextTarget, warmSets, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
 import { muscleSets } from './stats.js';
 
 const DAY = 86400000;
@@ -26,8 +26,25 @@ export async function load() {
   S.adjust = { ...DEFAULT_ADJUST, ...adjust };
   S.active = active ?? null;
   S.workouts = workouts.sort((a, b) => a.start - b.start);
-  if (!routine) await save('routine');
+  if (addWarmUps(S.routine) || !routine) await save('routine');
   if (!S.settings.firstUse) { S.settings.firstUse = Date.now(); await save('settings'); }
+}
+
+/** Routines saved before warm-up sets existed get them from the bundled one. Everything else in them stays. */
+function addWarmUps(r) {
+  if (r.name !== S.bundled.name) return false;
+  let changed = false;
+  for (const day of S.bundled.days) {
+    const mine = r.days.find((d) => d.id === day.id);
+    for (const { id, ex, warm } of day.slots) {
+      const s = mine?.slots.find((x) => x.id === id && x.ex === ex);
+      if (!warm || !s || s.warm) continue;
+      s.warm = copy(warm);
+      mine.warmup = mine.warmup.filter((x) => x.name !== 'Series de aproximación'); // now they are sets
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 /** what: routine, settings, adjust or active */
@@ -71,11 +88,13 @@ export function suggestedDay(now = Date.now()) {
 export function newEntry(slot, exId = chosenEx(slot)) {
   const ex = exOf(exId);
   const t = target(slot, exId);
+  const warmPlan = warmSets(slot, ex, t.w, eq());
   return {
     slotId: slot.id, exId, kind: ex.kind, lo: slot.lo, hi: slot.hi, rpe: slot.rpe, rpeLast: slot.rpeLast, caps: t.plan.caps,
     planned: t.plan.sets, counts: t.plan.counts && !isHalved(slot.id), rest: t.rest, note: slot.note, optional: !!slot.optional,
     target: { w: t.w, reps: t.reps }, change: t.change, from: t.from ?? null, reason: t.reason,
-    draft: { w: t.w, reps: t.reps[0] ?? 0 }, sets: [], skipped: false,
+    // Warm-up sets live apart from the real ones, so they never touch progression, records or volume.
+    warmPlan, warm: [], draft: warmPlan.length ? { ...warmPlan[0] } : { w: t.w, reps: t.reps[0] ?? 0 }, sets: [], skipped: false,
   };
 }
 
@@ -92,7 +111,7 @@ export async function startWorkout(dayId) {
 /** Moves the active workout to history. Returns it, or null when nothing was logged. */
 export async function finishActive() {
   const a = S.active;
-  const entries = a.entries.filter((e) => e.sets.length).map(({ draft, skipped, extra, ...e }) => e);
+  const entries = a.entries.filter((e) => e.sets.length).map(({ draft, skipped, extra, warmPlan, warm, workW, ...e }) => (warm?.length ? { ...e, warm } : e));
   if (!entries.length) { S.active = null; await save('active'); return null; }
   const lastSet = Math.max(...entries.flatMap((e) => e.sets.map((s) => s.t)));
   const now = Date.now();
@@ -155,7 +174,9 @@ export async function applyRoutine(next) {
 export const hasNewRoutine = () => S.bundled.version > S.routine.version;
 
 export function checkRoutine(r) {
-  const okSlot = (s) => s && typeof s.id === 'string' && r.exercises[s.ex] && s.sets > 0;
+  const okWarm = (list) => list === undefined || (Array.isArray(list) && list.length <= 4
+    && list.every((x) => typeof x?.pct === 'number' && typeof x.reps === 'number' && x.pct >= 0 && x.pct <= 100 && x.reps > 0));
+  const okSlot = (s) => s && typeof s.id === 'string' && r.exercises[s.ex] && s.sets > 0 && okWarm(s.warm);
   if (!r || typeof r.exercises !== 'object' || !Array.isArray(r.days) || !r.days.length || !r.block?.start || !Array.isArray(r.block.phases)
     || !r.days.every((d) => d.id && Array.isArray(d.slots) && d.slots.every(okSlot))) throw new Error('This is not a routine file.');
   return r;
@@ -168,7 +189,8 @@ export function checkBackup(b) {
   if (b?.app !== 'carga' || b.format !== 1 || !Array.isArray(b.workouts)) throw new Error('This is not a backup from this app.');
   checkRoutine(b.routine);
   const okSet = (s) => typeof s.reps === 'number' && (s.w == null || typeof s.w === 'number') && (s.rpe == null || typeof s.rpe === 'number');
-  if (!b.workouts.every((w) => typeof w.id === 'number' && typeof w.start === 'number' && Array.isArray(w.entries) && w.entries.every((e) => Array.isArray(e.sets) && e.sets.every(okSet)))) {
+  if (!b.workouts.every((w) => typeof w.id === 'number' && typeof w.start === 'number' && Array.isArray(w.entries) && w.entries.every((e) => Array.isArray(e.sets) && e.sets.every(okSet)
+    && (e.warm === undefined || (Array.isArray(e.warm) && e.warm.every(okSet)))))) {
     throw new Error('The backup file is damaged.');
   }
   return b;

@@ -174,6 +174,7 @@ export function exerciseSheet(title, { first = [], allowNew = false } = {}) {
 }
 export const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
+export const warmText = (slot, ex) => (slot.warm?.length && ex.kind === 'load' ? ` + ${slot.warm.length} warm-up` : '');
 export const rangeText = (e) => (e.kind === 'max' ? 'to failure' : e.kind === 'time' ? `${mmss(e.hi)} per side` : `${e.lo}–${e.hi}${e.kind === 'distance' ? ' m' : ' reps'}`);
 export function rpeText(caps) {
   if (!caps?.length) return '';

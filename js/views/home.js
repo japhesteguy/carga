@@ -1,5 +1,5 @@
 import { S, app, exs, eq, exOf, dayOf, phaseNow, target, chosenEx, doneThisWeek, suggestedDay, startWorkout, hasNewRoutine, backupDue } from '../store.js';
-import { esc, icon, plural, kg, relDate, duration, changeMark, targetText, topBar, stretchList, confirmSheet, rpeText, rangeText } from '../ui.js';
+import { esc, icon, plural, kg, relDate, duration, changeMark, targetText, topBar, stretchList, confirmSheet, rpeText, rangeText, warmText } from '../ui.js';
 import { bodySvg } from '../bodymap.js';
 import { blockStart } from '../progression.js';
 import { muscleSets, mapLevels, workoutMinutes, periodRange, periodTotals, weightChanges, allRecords } from '../stats.js';
@@ -91,7 +91,7 @@ export function day(id) {
     const ex = exOf(chosenEx(s));
     const t = target(s);
     if (!t.plan.sets) return '';
-    return `<button class="row" data-act="go" data-to="exercise/${ex.id}"><span class="grow"><b>${esc(ex.name)}</b><small>${plural(t.plan.sets, 'set')}, ${rangeText({ ...s, kind: ex.kind })}${t.plan.caps ? `, ${rpeText(t.plan.caps)}` : ''}</small></span><span class="row-val">${['up', 'down'].includes(t.change) ? changeMark(t.change) : ''}${esc(targetText(ex, t))}</span></button>`;
+    return `<button class="row" data-act="go" data-to="exercise/${ex.id}"><span class="grow"><b>${esc(ex.name)}</b><small>${plural(t.plan.sets, 'set')}${warmText(s, ex)}, ${rangeText({ ...s, kind: ex.kind })}${t.plan.caps ? `, ${rpeText(t.plan.caps)}` : ''}</small></span><span class="row-val">${['up', 'down'].includes(t.change) ? changeMark(t.change) : ''}${esc(targetText(ex, t))}</span></button>`;
   };
   const opt = d.slots.filter((s) => s.optional);
   return `${topBar(`Día ${d.number}: ${d.name}`)}
@@ -107,7 +107,7 @@ export const homeActions = {
   'show-day': (d) => showDay(d.day),
   async start(d) {
     if (S.active && S.active.dayId !== d.day) {
-      const logged = S.active.entries.some((e) => e.sets.length);
+      const logged = S.active.entries.some((e) => e.sets.length || e.warm?.length);
       if (logged) {
         const go = await confirmSheet('A workout is still open', `${S.active.name} has sets logged. Finish it before starting another.`, `Go to ${S.active.name}`);
         if (go) app.go('train');

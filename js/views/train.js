@@ -1,17 +1,24 @@
 import { S, app, save, exOf, eq, dayOf, newEntry, finishActive, slotOf, stallOf, resolveStall, target } from '../store.js';
 import { esc, icon, plural, mmss, duration, changeMark, rangeText, rpeText, targetText, weightSheet, numberSheet, exerciseSheet, stackDrawing, openSheet, closeSheet, sheetHead, confirmSheet, toast, topBar, stretchList } from '../ui.js';
 import { nudge, setupHint, weightText } from '../equipment.js';
-import { trackSessions } from '../progression.js';
+import { trackSessions, warmSets, WARM_UPS } from '../progression.js';
 import { allRecords, setText, RECORD_NAMES, workoutMinutes, workoutSets, workoutVolume } from '../stats.js';
 import { startRest, stopRest, changeRest, restLeft, unlockSound } from '../timer.js';
 
-let editing = null; // index of a logged set being corrected
+let editing = null; // logged set being corrected: { i, warm }
 const LEFT = { 6: '4 left', 7: '3 left', 8: '2 left', 9: '1 left', 10: 'none left' };
 
 const cur = () => S.active.entries[S.active.cur];
 const total = (e) => Math.max(e.planned + (e.extra ?? 0), e.sets.length);
 const isDone = (e) => e.skipped || e.sets.length >= total(e);
-const setIndex = (e) => editing ?? e.sets.length;
+const setIndex = (e) => editing?.i ?? e.sets.length;
+/** Warm-up sets still to do. Once a real set is logged, the warm-up is over. */
+const warmLeft = (e) => (e.sets.length ? 0 : Math.max(0, (e.warmPlan?.length ?? 0) - (e.warm?.length ?? 0)));
+const inWarm = (e) => (editing ? editing.warm : warmLeft(e) > 0);
+/** No weight known yet: ask for the one of the real sets, and work out the warm-up from it. */
+const needsWorkWeight = (e) => !editing && warmLeft(e) > 0 && e.draft.w == null;
+const restFor = (e) => (inWarm(e) ? Math.min(60, e.rest) : e.rest);
+const logged = (e) => e.sets.length + (e.warm?.length ?? 0);
 const loaded = (e) => e.kind === 'load' || e.kind === 'distance';
 
 function repsStep(e) { return e.kind === 'time' ? 5 : e.kind === 'distance' ? 5 : 1; }
@@ -19,8 +26,17 @@ function repsLabel(e) { return e.kind === 'time' ? 'seconds' : e.kind === 'dista
 
 function rows(e, ex) {
   const last = trackSessions(S.workouts, e.exId, e.lo, e.hi).pop();
-  const now = setIndex(e);
+  const warming = inWarm(e);
+  const now = warming ? -1 : setIndex(e);
+  const warm = e.warm ?? [];
   let html = '';
+  for (let i = 0; i < warm.length + warmLeft(e); i++) {
+    const s = warm[i];
+    const p = last?.warm?.[i];
+    const on = warming && i === (editing?.i ?? warm.length);
+    html += `<button class="set warm${on ? ' now' : ''}${s ? ' done' : ''}" ${s ? `data-act="edit-set" data-warm="1" data-i="${i}"` : 'disabled'} aria-label="Warm-up set ${i + 1}${s ? ', tap to correct' : ''}">
+      <span class="n">W</span><span class="was">${p ? esc(setText(ex, p).replace(' kg', '')) : '–'}</span><span class="is">${s ? `<b>${esc(setText(ex, s).replace(' kg', ''))}</b>` : `<span class="muted">aim ${e.warmPlan[i].reps}</span>`}</span></button>`;
+  }
   for (let i = 0; i < total(e); i++) {
     const s = e.sets[i];
     const p = last?.sets[i];
@@ -46,19 +62,21 @@ function controls(e, ex) {
   const weight = loaded(e) ? `<div class="stepper"><button data-act="weight" data-d="-1" aria-label="Less weight">${icon('minus')}</button>
       <button class="value" data-act="pick-weight"><b${d.w == null ? ' class="unset"' : ''}>${d.w == null ? 'Set weight' : esc(weightText(ex, d.w, false))}</b><small>${d.w == null ? '' : ex.equip === 'bodyload' || (ex.equip === 'heels' && d.w === 0) ? '' : 'kg'}</small></button>
       <button data-act="weight" data-d="1" aria-label="More weight">${icon('plus')}</button></div>
-      <p class="hint">${d.w == null ? '&nbsp;' : esc(setupHint(ex, d.w, eq())) || '&nbsp;'}</p>` : '';
+      <p class="hint">${needsWorkWeight(e) ? 'For your real sets. The warm-up is worked out from it.' : d.w == null ? '&nbsp;' : esc(setupHint(ex, d.w, eq())) || '&nbsp;'}</p>` : '';
   const reps = `<div class="stepper"><button data-act="reps" data-d="-1" aria-label="Fewer">${icon('minus')}</button>
       <button class="value" data-act="pick-reps"><b>${d.reps ?? 0}</b><small>${repsLabel(e)}</small></button>
       <button data-act="reps" data-d="1" aria-label="More">${icon('plus')}</button></div>`;
   const i = setIndex(e);
   const cap = e.caps?.[i] ?? e.caps?.[e.caps.length - 1];
   const verb = editing != null ? 'Update' : 'Save';
-  const rate = e.caps
+  const warming = inWarm(e);
+  const rate = warming ? `<button class="btn primary" data-act="log">${verb} warm-up set</button>` : e.caps
     ? `<div class="rate"><p id="rate-label">Tap the effort to ${verb.toLowerCase()} set ${i + 1}</p><div class="rpe" role="group" aria-labelledby="rate-label">${[6, 7, 8, 9, 10].map((n) => `<button data-act="log" data-rpe="${n}" class="${n > cap ? 'over' : n === cap ? 'goal' : ''}"><b>${n}</b><small>${LEFT[n]}</small></button>`).join('')}</div></div>`
     : `<button class="btn primary" data-act="log">${verb} set ${i + 1}</button>`;
   const edit = editing != null
     ? '<div class="two"><button class="btn small" data-act="delete-set">Delete set</button><button class="btn small" data-act="cancel-edit">Cancel</button></div>'
-    : e.caps ? '<button class="link" data-act="log">Save without RPE</button>' : '';
+    : warming ? '<button class="link" data-act="skip-warm">Skip warm-up</button>'
+      : e.caps ? '<button class="link" data-act="log">Save without RPE</button>' : '';
   return `${weight}${reps}${rate}${edit}`;
 }
 
@@ -68,7 +86,7 @@ export const restBar = (e) => {
     return `<div class="rest on" id="rest"><i id="rest-fill" style="width:${(left / S.active.rest.total) * 100}%"></i><span>Rest</span><b id="rest-time">${mmss(left)}</b><button data-act="rest-less" aria-label="15 seconds less">−15</button><button data-act="rest-more" aria-label="15 seconds more">+15</button><button data-act="rest-stop">Skip</button></div>`;
   }
   if (left != null) return '<div class="rest over" id="rest"><b>Rest is over</b><button data-act="rest-stop">OK</button></div>';
-  return e.rest ? `<div class="rest" id="rest"><span>Rest ${mmss(e.rest)}, starts when you save</span><button data-act="rest-start">Start now</button></div>` : '<div class="rest" id="rest"></div>';
+  return e.rest ? `<div class="rest" id="rest"><span>Rest ${mmss(restFor(e))}, starts when you save</span><button data-act="rest-start">Start now</button></div>` : '<div class="rest" id="rest"></div>';
 };
 
 export function train() {
@@ -90,6 +108,7 @@ export function train() {
     ${first ? '<button class="notice" data-act="warmup"><b>Warm-up</b><span>Do this before the first set.</span></button>' : ''}
     <div class="sets-wrap">${rows(e, ex)}${ex.equip === 'cable' ? stackDrawing(ex, e.draft.w) : ''}</div>
     ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}
+    ${e.kind === 'load' && !e.sets.length && !e.skipped && !warmLeft(e) && (e.warm?.length ?? 0) < 4 ? '<button class="link" data-act="add-warm">Add a warm-up set</button>' : ''}
     ${e.optional && !e.sets.length && !e.skipped ? '<button class="link" data-act="skip">Skip this one today</button>' : ''}
     ${slot?.alts?.length && !e.sets.length ? `<button class="link" data-act="swap">Or do ${esc([slot.ex, ...slot.alts].filter((x) => x !== e.exId).map((x) => exOf(x).name).join(', '))}</button>` : ''}
   </div>
@@ -117,13 +136,20 @@ const refresh = () => { save('active'); app.render(); };
 function show(i) { editing = null; S.active.cur = i; closeSheet(); refresh(); window.scrollTo(0, 0); }
 
 export const trainActions = {
-  weight(d) { const e = cur(); e.draft.w = nudge(exOf(e.exId), e.draft.w, +d.d, eq()); refresh(); },
+  weight(d) { const e = cur(); if (needsWorkWeight(e)) { trainActions['pick-weight'](); return; } e.draft.w = nudge(exOf(e.exId), e.draft.w, +d.d, eq()); refresh(); },
   reps(d) { const e = cur(); e.draft.reps = Math.max(0, (e.draft.reps ?? 0) + repsStep(e) * +d.d); refresh(); },
   async 'pick-weight'() {
     const e = cur();
     if (editing == null && isDone(e)) return;
     const w = await weightSheet(exOf(e.exId), e.draft.w);
-    if (w != null) { e.draft.w = w; refresh(); }
+    if (w == null) return;
+    if (needsWorkWeight(e)) {
+      e.workW = w;
+      const done = e.warm?.length ?? 0;
+      e.warmPlan = [...e.warmPlan.slice(0, done), ...warmSets({ warm: e.warmPlan.slice(done) }, exOf(e.exId), w, eq())];
+      e.draft = nextDraft(e);
+    } else e.draft.w = w;
+    refresh();
   },
   async 'pick-reps'() {
     const e = cur();
@@ -136,8 +162,19 @@ export const trainActions = {
     if (loaded(e) && e.draft.w == null) { await trainActions['pick-weight'](); return; }
     if (!e.draft.reps) { toast(`Set the ${repsLabel(e)} first.`); return; }
     const set = { w: loaded(e) ? e.draft.w : null, reps: e.draft.reps, rpe: d.rpe ? +d.rpe : null, t: Date.now() };
+    if (inWarm(e)) {
+      if (editing) { e.warm[editing.i] = { ...set, t: e.warm[editing.i].t }; editing = null; }
+      else {
+        const rest = restFor(e);
+        (e.warm ??= []).push(set);
+        if (rest) startRest(rest);
+      }
+      e.draft = nextDraft(e);
+      refresh();
+      return;
+    }
     if (editing != null) {
-      e.sets[editing] = { ...set, t: e.sets[editing].t };
+      e.sets[editing.i] = { ...set, t: e.sets[editing.i].t };
       editing = null;
     } else {
       e.sets.push(set);
@@ -147,9 +184,26 @@ export const trainActions = {
     e.draft = { w: set.w ?? e.draft.w, reps: nextReps(e, set) };
     refresh();
   },
-  'edit-set'(d) { const e = cur(); editing = +d.i; const s = e.sets[editing]; e.draft = { w: s.w, reps: s.reps }; app.render(); },
-  'cancel-edit'() { const e = cur(); const s = e.sets[editing]; editing = null; e.draft = { w: s.w, reps: nextReps(e, s) }; refresh(); },
-  'delete-set'() { const e = cur(); const [s] = e.sets.splice(editing, 1); editing = null; e.draft = { w: s.w, reps: s.reps }; refresh(); },
+  'edit-set'(d) { const e = cur(); editing = { i: +d.i, warm: !!d.warm }; const s = (d.warm ? e.warm : e.sets)[editing.i]; e.draft = { w: s.w, reps: s.reps }; app.render(); },
+  'cancel-edit'() { const e = cur(); const s = editing.warm ? null : e.sets[editing.i]; editing = null; e.draft = s ? { w: s.w, reps: nextReps(e, s) } : nextDraft(e); refresh(); },
+  'delete-set'() {
+    const e = cur();
+    const { i, warm } = editing;
+    editing = null;
+    const [s] = (warm ? e.warm : e.sets).splice(i, 1);
+    if (warm) e.warmPlan.splice(i, 1); // deleted on purpose, so don't ask for it again
+    e.draft = warm || warmLeft(e) ? nextDraft(e) : { w: s.w, reps: s.reps };
+    refresh();
+  },
+  'skip-warm'() { const e = cur(); e.warmPlan.length = e.warm.length; e.draft = nextDraft(e); refresh(); },
+  'add-warm'() {
+    const e = cur();
+    e.workW = e.draft.w; // keep a weight picked before the warm-up
+    e.warm ??= [];
+    e.warmPlan = [...(e.warmPlan ?? []).slice(0, e.warm.length), ...warmSets({ warm: WARM_UPS[1] }, exOf(e.exId), e.workW, eq())];
+    e.draft = nextDraft(e);
+    refresh();
+  },
   'extra-set'() { const e = cur(); e.extra = total(e) - e.planned + 1; e.draft.reps ||= e.sets[e.sets.length - 1]?.reps; refresh(); },
   jump: (d) => show(+d.i),
   skip() { cur().skipped = true; const n = S.active.entries.findIndex((x, i) => i > S.active.cur && !isDone(x)); show(n < 0 ? S.active.cur : n); },
@@ -163,7 +217,7 @@ export const trainActions = {
   },
   async swap() {
     const e = cur();
-    if (e.sets.length) { toast('Sets are already logged here. Add another exercise instead.'); return; }
+    if (logged(e)) { toast('Sets are already logged here. Add another exercise instead.'); return; }
     const slot = slotOf(e.slotId);
     const alts = [slot?.ex, ...(slot?.alts ?? [])].filter((x) => x && x !== e.exId);
     const muscle = exOf(e.exId).primary;
@@ -184,7 +238,7 @@ export const trainActions = {
   stall() { stallSheet(cur()); },
   async discard() {
     if (!S.active) return;
-    const sets = S.active.entries.reduce((n, e) => n + e.sets.length, 0);
+    const sets = S.active.entries.reduce((n, e) => n + logged(e), 0);
     const text = sets ? `${sets === 1 ? 'The set' : `The ${sets} sets`} you logged will be deleted. This cannot be undone.` : 'You have no sets logged. It will not appear in your history.';
     if (!(await confirmSheet('Discard this workout?', text, 'Discard workout', true))) return;
     editing = null;
@@ -196,14 +250,14 @@ export const trainActions = {
     const missing = a.entries.filter((e) => !isDone(e) && !e.optional).length;
     const sets = a.entries.reduce((n, e) => n + e.sets.length, 0);
     if (!sets) {
-      if (!(await confirmSheet('End this workout?', "You haven't saved any sets, so nothing goes to your history.", 'End workout'))) return;
+      if (!(await confirmSheet('End this workout?', "You haven't saved any working sets, so nothing goes to your history.", 'End workout'))) return;
     } else if (missing && !(await confirmSheet('Finish now?', `${plural(sets, 'set')} will be saved. Stopping early won't lower your next weights.`, 'Finish workout'))) return;
     editing = null;
     const w = await finishActive();
     if (w) app.go(`done/${w.id}`);
     else if (w === null) { app.go('home'); toast('Workout ended.'); }
   },
-  'rest-start'() { unlockSound(); startRest(cur().rest); refresh(); },
+  'rest-start'() { unlockSound(); startRest(restFor(cur())); refresh(); },
   'rest-more'() { changeRest(15); app.render(); },
   'rest-less'() { changeRest(-15); app.render(); },
   'rest-stop'() { stopRest(); app.render(); },
@@ -215,6 +269,16 @@ function nextReps(e, s) {
   const goal = e.target.reps[e.sets.length] ?? e.target.reps[e.target.reps.length - 1];
   if (e.kind === 'max') return s.reps;
   return s.w === e.target.w && goal ? goal : s.reps;
+}
+
+/** What to do next: a warm-up set, the first real set, or one after the last. */
+function nextDraft(e) {
+  if (warmLeft(e)) {
+    const i = e.warm?.length ?? 0;
+    return { w: e.warmPlan[i].w, reps: e.warmPlan[i].reps };
+  }
+  const s = e.sets[e.sets.length - 1];
+  return s ? { w: s.w, reps: nextReps(e, s) } : { w: e.workW ?? e.target.w, reps: e.target.reps[0] ?? 0 };
 }
 
 let stallEntry = null;
@@ -232,7 +296,7 @@ async function answerStall(_, ok) {
   if (S.active) {
     const i = S.active.entries.indexOf(stallEntry);
     const slot = slotOf(stallEntry.slotId);
-    if (i >= 0 && slot && !stallEntry.sets.length) S.active.entries[i] = newEntry(slot, stallEntry.exId);
+    if (i >= 0 && slot && !logged(stallEntry)) S.active.entries[i] = newEntry(slot, stallEntry.exId);
     save('active');
   }
   toast(msg); app.render();

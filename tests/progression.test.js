@@ -1,6 +1,6 @@
 import { test, eq, ok } from './harness.js';
 import { DEFAULT_EQUIPMENT as E, ladder, stepUp, stepDown, cablePlate, setupHint, nudge, CABLE } from '../js/equipment.js';
-import { nextTarget, prescribe, blockWeek, findStall, trackSessions, topReps, weekStart } from '../js/progression.js';
+import { nextTarget, prescribe, blockWeek, findStall, trackSessions, topReps, weekStart, warmSets, WARM_UPS } from '../js/progression.js';
 
 const routine = await (await fetch('../data/routine.json')).json();
 const EX = Object.fromEntries(Object.entries(routine.exercises).map(([id, e]) => [id, { id, ...e }]));
@@ -193,5 +193,29 @@ test('every suggestion exists at the gym', () => {
       }
     }
   }
+});
+const warm = (id, w, list = [[50, 10]], eqp = E) => warmSets({ warm: list.map(([pct, reps]) => ({ pct, reps })) }, EX[id], w, eqp).map((s) => s.w);
+test('warm-up weight: half, rounded down to what the gym has', () => {
+  eq([warm('press-plano-manc', 22.5), warm('remo-barra', 50), warm('remo-barra', 55), warm('prensa', 215.7), warm('crunch-polea', 26.1)], [[10], [25], [25], [105], [12.5]]);
+  eq(warm('remo-barra', 30), [20]); // never under the empty bar
+  eq(warm('ext-cuadriceps', 50), [23]); // pin only, no dial
+});
+test('warm-up on bodyweight lifts: no added weight, or more help', () => {
+  eq([warm('fondos-pecho', 10), warm('fondos-pecho', 0), warm('fondos-pecho', -14), warm('elev-piernas', 6)], [[0], [0], [-23], [0]]);
+});
+test('0% is the empty bar', () => eq([warm('remo-barra', 60, [[0, 8]]), warm('curl-barra', 30, [[0, 8]])], [[20], [10]]));
+test('warm-up waits for a weight, and only loaded exercises have one', () => {
+  eq([warm('press-plano-manc', null), warm('plancha-lateral', null), warm('flexiones-fallo', null)], [[null], [], []]);
+  eq(warmSets({}, EX['press-plano-manc'], 20, E), []);
+});
+test('every warm-up weight exists at the gym', () => {
+  for (const ex of Object.values(EX)) for (const w of ladder(ex, E)) for (const scheme of WARM_UPS) for (const s of warmSets({ warm: scheme }, ex, w, E)) {
+    ok(ladder(ex, E).some((v) => Math.abs(v - s.w) < 0.05), `${ex.id} ${w}: ${s.w}`);
+  }
+});
+test('logged warm-up sets never change the next weight', () => {
+  const slot = slotOf('press-plano-manc', 1);
+  const run = (extra) => { const l = log('press-plano-manc', slot, [top, top]); l.forEach((x) => Object.assign(x.entries[0], extra)); return nextTarget({ workouts: l, ex: EX['press-plano-manc'], slot, eq: E }); };
+  eq(run({ warm: [{ w: 10, reps: 3, rpe: null }] }), run({}));
 });
 test('+ and - walk the ladder', () => eq([nudge(EX['press-plano-manc'], 10, 1, E), nudge(EX['press-plano-manc'], 12.5, -1, E), nudge(EX['remo-barra'], 20, -1, E)], [12.5, 10, 20]));

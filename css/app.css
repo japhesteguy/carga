@@ -118,7 +118,7 @@ small { font-size: 13px; color: var(--muted); font-weight: 400; }
 .set { min-height: 42px; border-radius: 12px; font: 500 16px/1.2 var(--round); font-variant-numeric: tabular-nums; }
 .set .n { color: var(--muted); display: flex; } .set .n .icon { width: 18px; color: var(--blue-soft); stroke-width: 2.6; }
 .set .was { color: var(--muted); font-size: 15px; } .set .is { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; } .set b { font-weight: 650; } .set small { white-space: nowrap; }
-.set.now { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); } .set.now .n { color: var(--text); }
+.set.now { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); } .set.now .n { color: var(--text); } .set.warm .n { color: var(--gold); font-weight: 800; } .warm-mark { font-style: normal; font-weight: 800; color: var(--gold); margin-right: 7px; }
 .stack { width: 58px; flex: none; } .stack svg { width: 100%; display: block; overflow: visible; } .stack rect { fill: var(--raised); } .stack .lift { fill: #80858e; } .stack line { stroke: var(--blue); stroke-width: 3; stroke-linecap: round; } .stack circle { fill: var(--blue); }
 .train-foot { background: var(--card); border-radius: 26px 26px 0 0; padding: 12px 16px calc(var(--safe-b) + 8px); }
 .stepper { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; margin-top: 6px; }

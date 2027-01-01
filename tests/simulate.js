@@ -8,7 +8,7 @@ import { ladder, floorTo } from '../js/equipment.js';
 const START = { dumbbell: 16, barbell: 40, ez: 25, tbar: 25, legpress: 100, machine: 36, cable: 14.7, bodyload: 0, heels: 0 };
 
 export async function simulate(until, { seed = 11 } = {}) {
-  if (!['localhost', '127.0.0.1'].includes(location.hostname)) throw new Error('Only for local tests');
+  if (!/^(127\.0\.0\.1|(.+\.)?localhost)$/.test(location.hostname)) throw new Error('Only for local tests');
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const realNow = Date.now;
   await replaceAll({ kv: {}, workouts: [] });

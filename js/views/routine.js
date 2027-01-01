@@ -1,7 +1,8 @@
 import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, addBackup, planMerge, hasLogs, hasNewRoutine } from '../store.js';
-import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm } from '../ui.js';
+import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm, warmText } from '../ui.js';
 import { EQUIP_NAMES } from '../equipment.js';
 import { MUSCLES } from '../stats.js';
+import { WARM_UPS } from '../progression.js';
 import { weekText } from './home.js';
 
 const caps = (s) => (s.rpe ? [s.rpe[1], s.rpeLast ?? s.rpe[1]] : null);
@@ -19,7 +20,7 @@ export function plan(dayId) {
   return `${topBar(`Día ${d.number}: ${d.name}`)}<p class="muted lead">Tap an exercise to change it.</p>
   <div class="list">${d.slots.map((s, i) => {
     const ex = exOf(s.ex);
-    return `<div class="row"><button class="grow" data-act="edit-slot" data-day="${d.id}" data-slot="${s.id}"><b>${esc(ex.name)}</b><small>${plural(s.sets, 'set')}, ${rangeText({ ...s, kind: ex.kind })}${s.rpe ? `, ${rpeText(caps(s))}` : ''}${s.optional ? ', optional' : ''}</small></button>
+    return `<div class="row"><button class="grow" data-act="edit-slot" data-day="${d.id}" data-slot="${s.id}"><b>${esc(ex.name)}</b><small>${plural(s.sets, 'set')}${warmText(s, ex)}, ${rangeText({ ...s, kind: ex.kind })}${s.rpe ? `, ${rpeText(caps(s))}` : ''}${s.optional ? ', optional' : ''}</small></button>
     <button class="round small" data-act="move-slot" data-day="${d.id}" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('up2')}</button><button class="round small" data-act="move-slot" data-day="${d.id}" data-i="${i}" data-d="1" aria-label="Move down" ${i < d.slots.length - 1 ? '' : 'disabled'}>${icon('down2')}</button></div>`;
   }).join('')}</div><button class="btn" data-act="add-slot" data-day="${d.id}">Add an exercise</button>`;
 }
@@ -35,7 +36,7 @@ function slotSheet(dayId, slotId) {
   const range = ex.kind === 'load' || ex.kind === 'distance';
   const rpes = [6, 7, 8, 9, 10].map((n) => [n, n]);
   openSheet(`${sheetHead(ex.name)}<form id="slot" class="fields">
-    ${field('Sets', 'sets', s.sets)}
+    ${ex.kind === 'load' ? `<div class="two">${field('Sets', 'sets', s.sets)}${pick('Warm-up sets', 'warm', WARM_UPS.map((_, n) => [n, n]), s.warm?.length ?? 0)}</div>` : field('Sets', 'sets', s.sets)}
     ${range ? `<div class="two">${field(ex.kind === 'distance' ? 'Metres from' : 'Reps from', 'lo', s.lo)}${field('to', 'hi', s.hi)}</div>` : ex.kind === 'time' ? field('Seconds', 'hi', s.hi) : ''}
     ${s.rpe ? `<div class="two">${pick('RPE at most', 'rpe', rpes, s.rpe[1])}${pick('Last set at most', 'last', rpes, s.rpeLast ?? s.rpe[1])}</div>` : ''}
     ${field('Rest, minutes', 'rest', mmss(s.rest), 'inputmode="text" placeholder="1:30"')}
@@ -55,6 +56,7 @@ function slotSheet(dayId, slotId) {
     const hi = range || ex.kind === 'time' ? int('hi') : s.hi;
     if (!(sets >= 1 && sets <= 12) || rest == null || (range && !(lo >= 1 && hi >= lo && hi <= 200)) || (ex.kind === 'time' && !(hi >= 5 && hi <= 900))) { toast('Check the numbers.'); return; }
     Object.assign(s, { sets, lo: ex.kind === 'time' ? hi : lo, hi, rest, note: f.get('note').trim(), optional: f.has('optional') });
+    if (f.has('warm') && int('warm') !== (s.warm?.length ?? 0)) s.warm = WARM_UPS[int('warm')].map((x) => ({ ...x }));
     if (s.rpe) { const top = int('rpe'); s.rpe = [Math.min(s.rpe[0], top), top]; s.rpeLast = Math.max(top, int('last')); }
     const equip = f.get('equip');
     if (equip === ex.equip) {

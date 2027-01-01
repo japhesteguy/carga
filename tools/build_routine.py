@@ -129,6 +129,10 @@ WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "S�
 PHASES = ["full", "full", "full", "full", "deload"]
 # A different bottom gives a slot its own progression: Día 5 uses a lighter weight than Día 3.
 OWN_BOTTOM = {"d5-4": 13}
+# Warm-up sets (shown as W): the exercises named under "Series de aproximación" in the
+# spreadsheet. Check this when the routine changes. They replace that line of the warm-up.
+WARM = {"d1-1", "d2-2", "d3-1", "d3-2", "d4-1", "d5-1", "d5-2"}
+WARM_SETS = [dict(pct=50, reps=10)]
 SINGLE_REPS = {8: 6, 10: 8, 12: 10, 15: 12, 20: 15}  # one number -> bottom of its range
 HISTORY_NOTE = re.compile(r"^(Viene de tu|Sube de|Movido del|Baja de|Reemplaza|Segunda vez|Rango 8-10|Ejercicio final)")
 
@@ -184,9 +188,12 @@ def parse_slot(day, index, cells, optional, block_rpe):
         rpe = None
     last = int(m[3]) if m and m[3] else (rpe[1] if rpe else None)
     m = re.match(r"(\d+):(\d+)", rest_text)
-    return dict(id=f"d{day}-{index}", ex=ids[0], alts=ids[1:], sets=sets, lo=lo, hi=hi,
+    slot = dict(id=f"d{day}-{index}", ex=ids[0], alts=ids[1:], sets=sets, lo=lo, hi=hi,
                 goal=reps_text, rpe=rpe, rpeLast=last, rest=int(m[1]) * 60 + int(m[2]) if m else 0,
                 note=clean_note(note), optional=optional)
+    if slot["id"] in WARM:
+        slot["warm"] = WARM_SETS
+    return slot
 
 
 def main():
@@ -209,7 +216,7 @@ def main():
             if cells.get("A", "").startswith(f"Día {d} "):
                 when = cells["B"]
                 key = "warmup" if when.startswith("Antes") else "cooldown" if when.startswith("Después") else None
-                if key:
+                if key and cells["C"] != "Series de aproximación":
                     stretch[key].append(dict(name=cells["C"], dose=cells["D"]))
         days.append(dict(id=f"d{d}", number=d, name=DAY_NAMES[d - 1], weekday=weekday, slots=slots, **stretch))
     routine = dict(version=version, name="Estética e hipertrofia", block=dict(start=start, phases=PHASES),

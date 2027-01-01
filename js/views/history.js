@@ -31,7 +31,7 @@ export function detail(id) {
       : st.change === 'up' ? `Goes up to ${weightText(ex, st.w)}.` : st.change === 'down' ? `Goes down to ${weightText(ex, st.w)}.` : st.reason;
     return `<section class="card entry"><button class="entry-head" data-act="go" data-to="exercise/${e.exId}"><b>${esc(ex.name)}</b>${recs.has(e.exId) ? `<span class="gold">${icon('trophy')}</span>` : ''}${icon('next')}</button>
       <small class="muted">${esc(goal)}</small>
-      <div class="chips">${e.sets.map((s, j) => `<button data-act="edit-past" data-w="${w.id}" data-e="${i}" data-s="${j}"><b>${esc(setText(ex, s))}</b>${s.rpe != null ? `<small>RPE ${s.rpe}</small>` : ''}</button>`).join('')}</div>
+      <div class="chips">${(e.warm ?? []).map((s, j) => `<button data-act="edit-past" data-warm="1" data-w="${w.id}" data-e="${i}" data-s="${j}" aria-label="Warm-up set ${j + 1}, ${esc(setText(ex, s))}"><b><i class="warm-mark">W</i>${esc(setText(ex, s))}</b></button>`).join('')}${e.sets.map((s, j) => `<button data-act="edit-past" data-w="${w.id}" data-e="${i}" data-s="${j}"><b>${esc(setText(ex, s))}</b>${s.rpe != null ? `<small>RPE ${s.rpe}</small>` : ''}</button>`).join('')}</div>
       <p class="outcome">${['up', 'down'].includes(st.change) && e.counts !== false ? changeMark(st.change) : ''}${esc(outcome)}</p></section>`;
   };
   return `${topBar(w.name, { right: `<button class="round" data-act="delete-workout" data-id="${w.id}" aria-label="Delete workout">${icon('trash')}</button>` })}
@@ -45,14 +45,15 @@ export function detail(id) {
 function editSheet(d) {
   const w = S.workouts.find((x) => x.id === +d.w);
   const e = w.entries[+d.e];
-  const s = e.sets[+d.s];
+  const list = d.warm ? e.warm : e.sets;
+  const s = list[+d.s];
   const ex = exOf(e.exId);
   const loaded = e.kind === 'load' || e.kind === 'distance';
   const neg = ex.equip === 'bodyload';
-  openSheet(`${sheetHead(`Set ${+d.s + 1}`, ex.name)}<form id="edit-set" class="fields">
+  openSheet(`${sheetHead(d.warm ? 'Warm-up set' : `Set ${+d.s + 1}`, ex.name)}<form id="edit-set" class="fields">
     ${loaded ? `<label><span>Weight, kg${neg ? ' (minus means help)' : ''}</span><input name="w" inputmode="${neg ? 'text' : 'decimal'}" autocomplete="off" value="${s.w ?? ''}"></label>` : ''}
     <label><span>${e.kind === 'time' ? 'Seconds' : e.kind === 'distance' ? 'Metres' : 'Reps'}</span><input name="reps" inputmode="numeric" autocomplete="off" value="${s.reps}"></label>
-    ${e.caps ? `<label><span>RPE</span><select name="rpe"><option value="">Not logged</option>${[6, 7, 8, 9, 10].map((n) => `<option ${s.rpe === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+    ${e.caps && !d.warm ? `<label><span>RPE</span><select name="rpe"><option value="">Not logged</option>${[6, 7, 8, 9, 10].map((n) => `<option ${s.rpe === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
     <button class="btn primary">Save changes</button></form><button class="btn danger" id="del-set">Delete set</button>`);
   const finish = async (msg) => {
     if (!w.entries.some((x) => x.sets.length)) { await removeWorkout(w.id); closeSheet(); app.go('history'); toast('Workout deleted, it had no sets left.'); return; }
@@ -67,11 +68,11 @@ function editSheet(d) {
     if (!(reps > 0 && reps <= 600) || (loaded && !(kg <= 600 && kg >= (neg ? -200 : 0)))) { toast('Check the numbers.'); return; }
     s.reps = reps;
     if (loaded) s.w = kg;
-    if (e.caps) s.rpe = f.get('rpe') ? +f.get('rpe') : null;
+    if (e.caps && !d.warm) s.rpe = f.get('rpe') ? +f.get('rpe') : null;
     finish('Set updated.');
   };
   document.getElementById('del-set').onclick = () => {
-    e.sets.splice(+d.s, 1);
+    list.splice(+d.s, 1);
     if (!e.sets.length) w.entries.splice(+d.e, 1);
     finish('Set deleted.');
   };

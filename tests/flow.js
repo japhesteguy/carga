@@ -34,6 +34,8 @@ export async function flow() {
   check('finish opens the summary', location.hash.startsWith('#done/'));
   check('one workout more', S.workouts.length, before + 1);
   const w = S.workouts[S.workouts.length - 1];
+  check('warm-up sets are saved apart', w.entries.filter((e) => e.warm).map((e) => [e.exId, e.warm.length]), [['estocada-inversa', 1], ['prensa-pies-altos', 1]]);
+  check('no workout-only fields are saved', w.entries.some((e) => 'warmPlan' in e || 'workW' in e || 'draft' in e), false);
   check('every planned set was saved', w.entries.map((e) => e.sets.length), planned);
   check('it is on disk', (await getWorkouts()).length, before + 1);
   check('no workout left open', await getKV('active'), null);
@@ -43,21 +45,22 @@ export async function flow() {
 
   // Closing the app in the middle of a workout
   await startWorkout('d4'); app.go('train'); await wait(120);
+  await click('[data-act="log"]'); // the warm-up set
   await click('.rpe [data-rpe="8"]');
   await click('.rpe [data-rpe="8"]');
   S.active = null; S.workouts = [];
   await load(); app.render(); await wait();
-  check('reopening keeps the open workout', S.active?.entries[0].sets.length, 2);
+  check('reopening keeps the open workout', [S.active?.entries[0].sets.length, S.active?.entries[0].warm.length], [2, 1]);
   check('reopening keeps the history', S.workouts.length, before + 1);
   check('rest timer survives', S.active.rest.end > Date.now());
 
   // Correcting and deleting a set in the open workout
-  await click('.set.done[data-i="0"]');
+  await click('.set.done:not(.warm)[data-i="0"]');
   await click('[data-act="reps"][data-d="-1"]');
   const reps = S.active.entries[0].draft.reps;
   await click('.rpe [data-rpe="9"]');
   check('correct a set', [S.active.entries[0].sets.length, S.active.entries[0].sets[0].reps, S.active.entries[0].sets[0].rpe], [2, reps, 9]);
-  await click('.set.done[data-i="1"]');
+  await click('.set.done:not(.warm)[data-i="1"]');
   await click('[data-act="delete-set"]');
   check('delete a set', S.active.entries[0].sets.length, 1);
 
@@ -78,6 +81,53 @@ export async function flow() {
   check('move it up', [S.active.entries[1].exId, S.active.cur], ['peck-deck', 1]);
   await click('#sheet [data-act="skip"]');
   check('skip it', S.active.entries[1].skipped);
+
+  // Warm-up sets: yellow W, one tap, corrected, skipped, added
+  S.active = null;
+  await startWorkout('d1'); await go('home'); await go('train');
+  const e0 = () => S.active.entries[0];
+  const labels = () => [...document.querySelectorAll('.set .n')].map((x) => x.textContent.trim());
+  const work = e0().target.w;
+  check('W comes before set 1', labels(), ['W', '1', '2', '3', '4']);
+  check('W is yellow', getComputedStyle($('.set.warm .n')).color, 'rgb(240, 193, 75)');
+  check('no effort rating on a warm-up', [!!$('.rpe'), $('.btn[data-act="log"]').textContent], [false, 'Save warm-up set']);
+  check('it is lighter', e0().draft.w < work);
+  await click('.btn[data-act="log"]');
+  check('one tap saves it', [e0().warm.length, e0().sets.length, e0().draft.w, e0().draft.reps], [1, 0, work, e0().target.reps[0]]);
+  check('short rest after it', S.active.rest.total, 60);
+  check('then the real sets start', !!$('.rpe'));
+  await click('.set.warm');
+  await click('[data-act="reps"][data-d="1"]');
+  await click('.btn[data-act="log"]');
+  check('correct a warm-up set', [e0().warm.length, e0().warm[0].reps, e0().draft.w], [1, 11, work]);
+  await click('[data-act="weight"][data-d="1"]');
+  const picked = e0().draft.w;
+  await click('[data-act="add-warm"]');
+  check('add one', labels().slice(0, 3), ['W', 'W', '1']);
+  await click('[data-act="skip-warm"]');
+  check('skip it and keep the weight you picked', [labels()[1], e0().draft.w], ['1', picked]);
+  await click('.set.warm'); await click('[data-act="delete-set"]');
+  check('delete one', [labels(), e0().draft.w], [['1', '2', '3', '4'], picked]);
+  await click('.rpe [data-rpe="8"]');
+  check('the first real set is set 1', [e0().sets.length, e0().sets[0].w, e0().warm.length], [1, picked, 0]);
+  check('full rest after a real set', S.active.rest.total, e0().rest);
+  S.active = null;
+  await startWorkout('d4'); S.active.entries[0].sets.push({ w: 0, reps: 8, rpe: 8, t: Date.now() }); await go('home'); await go('train');
+
+  // First time with an exercise: one question, for the weight of the real sets
+  const keep = S.active, trained = S.workouts;
+  S.workouts = []; S.active = null;
+  const s1 = slotOf('d1-1'), had = [s1.warm, s1.start];
+  s1.warm = [{ pct: 50, reps: 10 }, { pct: 70, reps: 5 }]; delete s1.start;
+  await startWorkout('d1'); await go('home'); await go('train');
+  check('first time asks for the real weight', $('.hint').textContent, 'For your real sets. The warm-up is worked out from it.');
+  await click('.btn[data-act="log"]');
+  $('#sheet input').value = '30'; await click('#sheet form button');
+  check('and works out the warm-up', [e0().draft.w, e0().warmPlan.map((x) => x.w), e0().warm.length], [15, [15, 20], 0]);
+  await click('.btn[data-act="log"]'); check('the second one is heavier', e0().draft.w, 20);
+  await click('.btn[data-act="log"]'); check('set 1 has the weight you gave', [e0().draft.w, !!$('.rpe')], [30, true]);
+  [s1.warm] = had; if (had[1]) s1.start = had[1];
+  S.workouts = trained; S.active = keep; await go('home'); await go('train');
 
   // Finish early
   await click('.pill[data-act="finish"]');
@@ -121,7 +171,7 @@ export async function flow() {
   const slot = slotOf('d5-1');
   const t1 = target(slot, slot.ex, 'full');
   await go(`log/${w.id}`);
-  await click('[data-act="edit-past"][data-e="0"][data-s="0"]');
+  await click('[data-act="edit-past"]:not([data-warm])[data-e="0"][data-s="0"]');
   $('#edit-set [name="reps"]').value = '2';
   $('#edit-set .primary').click(); await wait(100);
   const t2 = target(slot, slot.ex, 'full');
@@ -155,12 +205,32 @@ export async function flow() {
   check('adding it twice changes nothing', S.workouts.length, own + 1);
   await restore(checkBackup(JSON.parse(copy))); app.render();
 
+  // A routine saved before warm-up sets existed gets them, and keeps its own changes
+  const old = JSON.parse(copy);
+  for (const d of old.routine.days) { d.warmup.push({ name: 'Series de aproximación', dose: 'x' }); for (const s of d.slots) delete s.warm; }
+  Object.assign(old.routine.days[0].slots[0], { start: { w: 22.5, reps: 8 }, sets: 3 });
+  await restore(checkBackup(old)); app.render();
+  check('an older routine gets its warm-up sets', S.routine.days.map((d) => d.slots.filter((s) => s.warm).map((s) => s.id).join(' ')), ['d1-1', 'd2-2', 'd3-1 d3-2', 'd4-1', 'd5-1 d5-2']);
+  check('and keeps its weights and sets', [slotOf('d1-1').start, slotOf('d1-1').sets], [{ w: 22.5, reps: 8 }, 3]);
+  check('the written line is gone', S.routine.days.some((d) => d.warmup.some((x) => x.name === 'Series de aproximación')), false);
+  check('on disk too', (await getKV('routine')).days[0].slots[0].warm, [{ pct: 50, reps: 10 }]);
+  await restore(checkBackup(JSON.parse(copy))); app.render();
+
   // Routine editing
   await go('plan/d1');
   await click('[data-act="edit-slot"][data-slot="d1-1"]');
   $('#slot [name="sets"]').value = '5'; $('#slot [name="rest"]').value = '2:45';
   await click('#slot .primary', 120);
-  check('edit an exercise', [slotOf('d1-1').sets, slotOf('d1-1').rest], [5, 165]);
+  check('edit an exercise', [slotOf('d1-1').sets, slotOf('d1-1').rest, slotOf('d1-1').warm.length], [5, 165, 1]);
+  await click('[data-act="edit-slot"][data-slot="d1-1"]');
+  $('#slot [name="warm"]').value = '0'; await click('#slot .primary', 120);
+  await load();
+  check('warm-up sets can be turned off for good', slotOf('d1-1').warm, []);
+  await go(`log/${w.id}`);
+  check('history shows the W', $('.chips .warm-mark')?.textContent, 'W');
+  await click('[data-act="edit-past"][data-warm="1"]');
+  check('a past warm-up has no RPE', [$('#sheet h2').textContent, !!$('#edit-set [name="rpe"]')], ['Warm-up set', false]);
+  await click('#sheet [data-act="close-sheet"]');
 
   // Lighter week
   const clock = Date.now;

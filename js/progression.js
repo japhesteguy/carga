@@ -32,6 +32,23 @@ export function blockWeek(block, t) {
   return { week, total, inside, phase: inside ? block.phases[week - 1] : 'full' };
 }
 
+/** Warm-up sets by how many there are: share of the working weight, and reps. */
+export const WARM_UPS = [[], [[50, 10]], [[50, 10], [70, 5]], [[40, 10], [60, 6], [80, 3]], [[40, 10], [55, 6], [70, 4], [85, 2]]]
+  .map((list) => list.map(([pct, reps]) => ({ pct, reps })));
+
+/** Weight and reps of each warm-up set of a slot, for a working weight of w. */
+export function warmSets(slot, ex, w, eq = DEFAULT_EQUIPMENT) {
+  if (ex.kind !== 'load') return [];
+  const weight = (pct) => {
+    if (w == null) return null;
+    if (ex.equip === 'heels') return 0;
+    // Bodyweight lifts: no added weight, or more help from the machine.
+    if (ex.equip === 'bodyload') return w < 0 ? floorTo(ex, w * (2 - pct / 100), eq) : 0;
+    return floorTo({ ...ex, dial: false }, (w * pct) / 100, eq); // the pin is enough to warm up
+  };
+  return (slot.warm ?? []).map(({ pct, reps }) => ({ pct, w: weight(pct), reps }));
+}
+
 /** What the slot asks for this week: sets and the RPE ceiling of each. */
 export function prescribe(slot, phase, halved = false) {
   let sets = slot.sets;
