@@ -2,5 +2,6 @@
 *.xlsx
 carga-backup*.json
 PLAN.md
+docs/superpowers/
 .claude/
 __pycache__/

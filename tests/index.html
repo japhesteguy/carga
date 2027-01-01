@@ -5,9 +5,12 @@
 <style>body{font:15px/1.4 system-ui;margin:24px}p{margin:2px 0}</style>
 <body>Running…
 <script type="module">
-  import { run } from './harness.js';
+  import { run, results } from './harness.js';
   await import('./progression.test.js');
   await run();
+  if (location.search === '?report') {
+    await fetch('/report', { method: 'POST', body: JSON.stringify(results.map((r) => (r.pass ? `ok   ${r.name}` : `FAIL ${r.name}: ${r.error}`))) });
+  }
 </script>
 </body>
 </html>

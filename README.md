@@ -23,6 +23,7 @@ After any change to the files, raise `VERSION` in `sw.js`. Installed phones then
 ## Work on it
 
 - `py tools/serve.py`, then open http://localhost:8765
-- Tests: http://localhost:8765/tests/index.html (progression rules)
+- All browser tests: `py tools/run_tests.py`. It uses a hidden Chrome or Edge with an empty profile.
+- Only the progression rules: http://localhost:8765/tests/index.html
 - Tests of the routine skill: `py tests/skill_routine_test.py`. Run them after changing muscles, equipment or `data/routine.json`.
-- `tests/flow.js` uses the whole app like a person would. It erases the data of the browser it runs in.
+- `tests/flow.js` uses the whole app like a person would. Run by hand, it erases the data of that browser.
