@@ -1,11 +1,12 @@
-import { S, app, load, save } from './store.js';
+import { S, app, load, save, backupData } from './store.js';
 import { esc, initSheet, closeSheet, toast, icon, mmss } from './ui.js';
 import { home, afterHome, day, homeActions } from './views/home.js';
 import { train, done, trainActions, resetEditing, restBar } from './views/train.js';
 import { history as historyView, detail, historyActions } from './views/history.js';
 import { progress, records, exercise, progressActions, progressChanges, progressInputs, dragLine } from './views/progress.js';
-import { routine, plan, settings, afterSettings, routineActions, routineChanges } from './views/routine.js';
+import { routine, plan, settings, afterSettings, copiesText, routineActions, routineChanges } from './views/routine.js';
 import { tick, keepAwake } from './timer.js';
+import { isAndroid, send, on, copies } from './native.js';
 
 const main = document.getElementById('main');
 const tabs = document.getElementById('tabs');
@@ -65,6 +66,21 @@ app.go = (to) => {
 };
 app.saveFailed = () => toast("Couldn't save on this phone. Free some space and try again.", { ms: 8000 });
 
+/** Android keeps a dated copy of everything after each change. Sets reach it when the workout is finished. */
+app.saved = (what) => {
+  if (!isAndroid || what === 'active' || !S.workouts.length) return;
+  const d = new Date(Date.now());
+  const date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  send('backup', { name: `carga-backup-${date}.json`, text: JSON.stringify(backupData()) });
+};
+on('copied', ({ ok, at }) => {
+  const changed = ok !== copies.ok;
+  Object.assign(copies, { ok, at });
+  const line = document.getElementById('copies'); // only this line: the rest may hold numbers you are typing
+  if (line) line.textContent = copiesText();
+  if (changed && parse().name === 'home') render();
+});
+
 const actions = {
   ...homeActions, ...trainActions, ...historyActions, ...progressActions, ...routineActions,
   go: (d) => { closeSheet(); app.go(d.to); },
@@ -84,6 +100,12 @@ document.addEventListener('pointermove', (e) => { const svg = e.buttons || e.poi
 window.addEventListener('hashchange', () => { if (shownHash) scrolls[shownHash] = window.scrollY; closeSheet(); render(); });
 document.addEventListener('visibilitychange', () => { if (S.routine && document.visibilityState === 'visible') { keepAwake(!!S.active); if (parse().name === 'home') render(); } });
 
+on('back', () => {
+  if (document.getElementById('sheet').open) closeSheet();
+  else if (parse().name === 'home') send('leave');
+  else actions.back();
+});
+
 setInterval(() => tick((left, total) => {
   const t = document.getElementById('rest-time');
   if (!t) return;
@@ -99,7 +121,7 @@ setInterval(() => tick((left, total) => {
 }), 250);
 
 function serviceWorker() {
-  if (!('serviceWorker' in navigator)) return;
+  if (isAndroid || !('serviceWorker' in navigator)) return; // the Android app already holds every file
   if (location.hostname === 'localhost' && !location.search.includes('sw')) return; // keep local previews fresh
   const hadOne = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then((reg) => {
@@ -119,6 +141,7 @@ window.history.scrollRestoration = 'manual';
 try {
   await load();
   render();
+  send('hello');
   navigator.storage?.persist?.();
   serviceWorker();
   if (S.active) save('active');

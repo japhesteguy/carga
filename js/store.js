@@ -9,8 +9,8 @@ const DEFAULT_SETTINGS = { equipment: DEFAULT_EQUIPMENT, sound: true, alt: {}, l
 const DEFAULT_ADJUST = { halved: {}, stallAck: {} };
 
 export const S = { routine: null, bundled: null, settings: null, adjust: null, workouts: [], active: null };
-/** The router fills these in, so views can call them without importing it. */
-export const app = { render() {}, go() {}, saveFailed() {} };
+/** The router fills these in, so views can call them without importing it. saved(what) runs after each change is on disk. */
+export const app = { render() {}, go() {}, saveFailed() {}, saved() {} };
 
 const withIds = (r) => { for (const [id, e] of Object.entries(r.exercises)) e.id = id; return r; };
 const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -49,14 +49,17 @@ function addWarmUps(r) {
 
 /** what: routine, settings, adjust or active */
 export async function save(what) {
-  try { await db.setKV(what, copy(S[what])); } catch (e) { console.error(e); app.saveFailed(); }
+  try { await db.setKV(what, copy(S[what])); } catch (e) { console.error(e); app.saveFailed(); return; }
+  app.saved(what);
 }
 export async function saveWorkout(w) {
-  try { await db.putWorkout(copy(w)); } catch (e) { console.error(e); app.saveFailed(); }
+  try { await db.putWorkout(copy(w)); } catch (e) { console.error(e); app.saveFailed(); return; }
+  app.saved('workouts');
 }
 export async function removeWorkout(id) {
   await db.deleteWorkout(id);
   S.workouts = S.workouts.filter((w) => w.id !== id);
+  app.saved('workouts');
 }
 
 export const exs = () => S.routine.exercises;
@@ -123,6 +126,7 @@ export async function finishActive() {
   S.workouts.push(workout);
   S.workouts.sort((x, y) => x.start - y.start);
   S.active = null;
+  app.saved('active'); app.saved('workouts');
   return workout;
 }
 
@@ -198,6 +202,7 @@ export function checkBackup(b) {
 export async function restore(b) {
   await db.replaceAll({ kv: { routine: b.routine, settings: b.settings, adjust: b.adjust, active: b.active ?? null }, workouts: b.workouts });
   await load();
+  app.saved('active'); app.saved('workouts');
 }
 const setsIn = (w) => w.entries.reduce((n, e) => n + e.sets.length, 0);
 /** Something here that replacing everything would lose. */
@@ -223,6 +228,7 @@ export async function addBackup(b) {
   }
   await db.addAll({ kv, workouts: copy(added) });
   await load();
+  app.saved('active'); app.saved('workouts');
   return added.length;
 }
 export const backupDue = () => S.workouts.length > 0 && Date.now() - Math.max(S.settings.lastBackup, S.settings.firstUse) > 7 * DAY;

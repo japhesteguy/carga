@@ -5,3 +5,9 @@ PLAN.md
 docs/superpowers/
 .claude/
 __pycache__/
+
+# Android builds
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/local.properties

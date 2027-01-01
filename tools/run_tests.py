@@ -16,7 +16,8 @@ import tempfile
 import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["tests/index.html?report", "index.html?test=flow"]
+PAGES = ["tests/index.html?report", "index.html?test=flow",
+         "index.html?test=android&sw"]  # sw: local pages skip the service worker without it
 LIMIT = 300  # seconds per page
 BROWSERS = ["google-chrome", "chromium", "chrome", "msedge",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",

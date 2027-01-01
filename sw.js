@@ -2,7 +2,7 @@
 const VERSION = 'carga-7';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/routine.json',
-  'js/app.js', 'js/store.js', 'js/db.js', 'js/ui.js', 'js/timer.js', 'js/equipment.js', 'js/progression.js', 'js/stats.js', 'js/bodymap.js', 'js/charts.js',
+  'js/app.js', 'js/store.js', 'js/db.js', 'js/ui.js', 'js/timer.js', 'js/native.js', 'js/equipment.js', 'js/progression.js', 'js/stats.js', 'js/bodymap.js', 'js/charts.js',
   'js/views/home.js', 'js/views/train.js', 'js/views/history.js', 'js/views/progress.js', 'js/views/routine.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

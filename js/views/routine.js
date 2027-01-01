@@ -4,6 +4,7 @@ import { EQUIP_NAMES } from '../equipment.js';
 import { MUSCLES } from '../stats.js';
 import { WARM_UPS } from '../progression.js';
 import { weekText } from './home.js';
+import { isAndroid, send, on, copies } from '../native.js';
 
 const caps = (s) => (s.rpe ? [s.rpe[1], s.rpeLast ?? s.rpe[1]] : null);
 
@@ -100,11 +101,15 @@ function newExerciseSheet() {
   });
 }
 
+export const copiesText = () => (copies.at ? `Saved automatically in Download/Carga on this phone. Last copy: ${relDate(copies.at).toLowerCase()}.`
+  : 'After your first workout, copies are saved automatically in Download/Carga on this phone.');
+
 export function settings() {
   const e = eq();
   const b = S.settings.lastBackup;
   return `${topBar('Settings')}
-  <h2>Backup</h2><div class="card pad"><p>${b ? `Last backup: ${relDate(b).toLowerCase()}.` : 'No backup yet.'} Your workouts are only on this phone, so save a copy to iCloud Drive now and then.</p>
+  <h2>Backup</h2><div class="card pad">${isAndroid ? `<p id="copies">${copiesText()}</p><p>If you lose the phone you lose them too, so keep one somewhere else now and then.</p>`
+    : `<p>${b ? `Last backup: ${relDate(b).toLowerCase()}.` : 'No backup yet.'} Your workouts are only on this phone, so save a copy to iCloud Drive now and then.</p>`}
   <button class="btn primary" data-act="backup">Back up now</button><button class="btn" data-act="restore">Restore from a backup</button></div>
   <h2>Equipment</h2><form class="card pad fields" id="equipment">
     <div class="two">${field('Olympic bar, kg', 'barWeight', e.barWeight, 'inputmode="decimal"')}${field('EZ bar, kg', 'ezWeight', e.ezWeight, 'inputmode="decimal"')}</div>
@@ -190,8 +195,14 @@ export const routineActions = {
   },
   async backup() {
     const name = `carga-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    const file = new File([JSON.stringify(backupData())], name, { type: 'application/json' });
-    try {
+    const text = JSON.stringify(backupData());
+    if (isAndroid) {
+      send('saveFile', { name, text });
+      const { ok } = await new Promise((resolve) => on('saved', resolve));
+      if (ok === null) return; // cancelled
+      if (!ok) { toast("The backup couldn't be saved. Try again."); return; }
+    } else try {
+      const file = new File([text], name, { type: 'application/json' });
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
       else {
         const a = document.createElement('a');

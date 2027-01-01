@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Carga Test</string>
+    <string name="old_webview">Update Android System WebView in Google Play, then open Carga again.</string>
+    <color name="background">#0e0f11</color>
+    <style name="Carga" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+    </style>
+</resources>

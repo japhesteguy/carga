@@ -9,6 +9,16 @@ Plain HTML, CSS and JavaScript: no build step, no account, no server. Data stays
 2. Tap Share, then **Add to Home Screen**.
 3. Open it from the new icon **before** logging anything: Safari and the installed app keep separate data.
 
+## Android test app
+
+The same screens inside an Android app, in `android/`. It saves a copy of the data by itself in Download/Carga on the phone.
+
+1. On the phone, open https://github.com/japhesteguy/carga/releases/tag/test-build and download `carga-test.apk`.
+2. Open it and allow the installation.
+3. To bring your workouts: **Back up now** on the old phone, then Settings, **Restore from a backup** here.
+
+GitHub builds it after each push (`.github/workflows/android.yml`). Install new versions over the old one: deleting the app deletes its data, but not the copies.
+
 ## Change the routine
 
 - Small changes: Routine tab in the app.
@@ -24,6 +34,7 @@ After any change to the files, raise `VERSION` in `sw.js`. Installed phones then
 
 - `py tools/serve.py`, then open http://localhost:8765
 - All browser tests: `py tools/run_tests.py`. It uses a hidden Chrome or Edge with an empty profile.
+- Android build and tests: `powershell -ExecutionPolicy Bypass -File tools/android.ps1 testReleaseUnitTest assembleRelease`. The tools are in `%USERPROFILE%\android-tools`.
 - Only the progression rules: http://localhost:8765/tests/index.html
 - Tests of the routine skill: `py tests/skill_routine_test.py`. Run them after changing muscles, equipment or `data/routine.json`.
 - `tests/flow.js` uses the whole app like a person would. Run by hand, it erases the data of that browser.

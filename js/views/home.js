@@ -2,6 +2,7 @@ import { S, app, exs, eq, exOf, dayOf, phaseNow, target, chosenEx, doneThisWeek,
 import { esc, icon, plural, kg, relDate, duration, changeMark, targetText, topBar, stretchList, confirmSheet, rpeText, rangeText, warmText } from '../ui.js';
 import { bodySvg } from '../bodymap.js';
 import { blockStart } from '../progression.js';
+import { isAndroid, copies } from '../native.js';
 import { muscleSets, mapLevels, workoutMinutes, periodRange, periodTotals, weightChanges, allRecords } from '../stats.js';
 
 const PHASES = { calibration: 'Finding your weights', full: 'Full volume', deload: 'Lighter week' };
@@ -57,6 +58,7 @@ export function home() {
   const max = Math.max(...t.bars.map((b) => b.value), 1);
   const notice = hasNewRoutine()
     ? `<button class="notice" data-act="new-routine"><b>New routine available</b><span>Your history and weights stay.</span></button>`
+    : isAndroid ? (copies.ok ? '' : '<button class="notice" data-act="backup"><b>The automatic copy failed</b><span>Tap to save one yourself.</span></button>')
     : backupDue() ? `<button class="notice" data-act="backup"><b>Back up your workouts</b><span>They are only on this phone. It takes one tap.</span></button>` : '';
   return `<header class="home-head"><div><h1>${esc(weekText())}</h1></div><button class="round" data-act="go" data-to="settings" aria-label="Settings">${icon('gear')}</button></header>
   ${notice}
