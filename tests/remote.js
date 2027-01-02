@@ -80,6 +80,7 @@ export async function remote() {
   await click('.set.done:not(.warm)'); await click('[data-act="delete-set"]');
   await state({ events: [second] });
   check('a tap already seen never brings back a set you deleted', entry(0).sets.length, 0);
+  await click('[data-act="extra-set"]');
   await tap(set1); await tap(set1);
   check('a tap for a step already done changes nothing', [entry(0).sets.length, last().seen], [1, given]);
   const old = await tap(steps()[0], { workout: 1 });
@@ -126,6 +127,13 @@ export async function remote() {
   Object.assign(entry(2), { draft: { w: null, reps: 10 }, warmPlan: [], target: { ...entry(2).target, w: null } });
   await save('active');
   check('the list stops there', [steps().at(-1).slot, steps().at(-1).title, steps().at(-1).text, steps().filter((s) => !s.buttons.length).length], [entry(2).slotId, `${name(2)}, set 1 of 3`, 'Open to set the weight', 1]);
+
+  // A failure set
+  await start('d1');
+  await click('[data-act="skip-warm"]'); await click('[data-act="set-type"]'); await click('#sheet [data-type="fail"]');
+  check('a failure set has one button', [steps()[0].buttons, steps()[1].buttons.length], [[{ label: 'Save failure set', rpe: 10 }], 3]);
+  await tap(steps()[0], { rpe: 10 });
+  check('and is saved as one', [entry(0).sets[0].fail, entry(0).sets[0].rpe, steps()[0].key], [true, 10, 's1']);
 
   // A save that fails
   await start('d1');

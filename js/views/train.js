@@ -4,7 +4,7 @@ import { nudge, setupHint, weightText } from '../equipment.js';
 import { trackSessions, warmSets, WARM_UPS } from '../progression.js';
 import { allRecords, setText, RECORD_NAMES, workoutMinutes, workoutSets, workoutVolume } from '../stats.js';
 import { startRest, stopRest, changeRest, restLeft, unlockSound } from '../timer.js';
-import { total, isDone, warmLeft, loaded, needsWorkWeight, restAfter, nextReps, nextDraft, logSet } from '../sets.js';
+import { total, isDone, warmLeft, loaded, needsWorkWeight, restAfter, nextReps, nextDraft, logSet, removeSet, setType, canWarm, asFailure } from '../sets.js';
 
 let editing = null; // logged set being corrected: { i, warm }
 const LEFT = { 6: '4 left', 7: '3 left', 8: '2 left', 9: '1 left', 10: 'none left' };
@@ -18,6 +18,15 @@ const logged = (e) => e.sets.length + (e.warm?.length ?? 0);
 function repsStep(e) { return e.kind === 'time' ? 5 : e.kind === 'distance' ? 5 : 1; }
 function repsLabel(e) { return e.kind === 'time' ? 'seconds' : e.kind === 'distance' ? 'metres' : exOf(e.exId).uni ? 'reps per side' : 'reps'; }
 
+const TYPES = [['warm', 'W', 'Warm-up', 'Apart from your real sets: no progress, records or volume.'], ['set', '', 'Normal set', ''], ['fail', 'F', 'Failure set', 'Counts like a normal set, with nothing left.']];
+/** Touch the mark to change the type of the set, the rest to correct it, and swipe left to delete it. */
+function row({ i, warm, s, on, mark, was, is }) {
+  const at = `data-i="${i}"${warm ? ' data-warm="1"' : ''}`, name = `${warm ? 'Warm-up set' : 'Set'} ${i + 1}`, tag = s ? 'button' : 'span';
+  return `<div class="set-row"><button class="swipe-delete" data-act="remove-set" ${at} aria-label="Delete ${name.toLowerCase()}">Delete</button>
+    <div class="set${warm ? ' warm' : mark === 'F' ? ' fail' : ''}${on ? ' now' : ''}${s ? ' done' : ''}" ${s ? `data-act="edit-set" ${at}` : ''}><button class="n" data-act="set-type" ${at} aria-label="${name}${mark === 'F' ? ', to failure' : ''}. Change its type"><i>${mark}</i></button>
+    <${tag} class="vals"><span class="was">${was}</span><span class="is">${is}</span></${tag}></div></div>`;
+}
+
 function rows(e, ex) {
   const last = trackSessions(S.workouts, e.exId, e.lo, e.hi).pop();
   const warming = inWarm(e);
@@ -28,8 +37,7 @@ function rows(e, ex) {
     const s = warm[i];
     const p = last?.warm?.[i];
     const on = warming && i === (editing?.i ?? warm.length);
-    html += `<button class="set warm${on ? ' now' : ''}${s ? ' done' : ''}" ${s ? `data-act="edit-set" data-warm="1" data-i="${i}"` : 'disabled'} aria-label="Warm-up set ${i + 1}${s ? ', tap to correct' : ''}">
-      <span class="n">W</span><span class="was">${p ? esc(setText(ex, p).replace(' kg', '')) : '–'}</span><span class="is">${s ? `<b>${esc(setText(ex, s).replace(' kg', ''))}</b>` : `<span class="muted">aim ${e.warmPlan[i].reps}</span>`}</span></button>`;
+    html += row({ i, warm: true, s, on, mark: 'W', was: p ? esc(setText(ex, p).replace(' kg', '')) : '–', is: s ? `<b>${esc(setText(ex, s).replace(' kg', ''))}</b>` : `<span class="muted">aim ${e.warmPlan[i].reps}</span>` });
   }
   for (let i = 0; i < total(e); i++) {
     const s = e.sets[i];
@@ -37,8 +45,8 @@ function rows(e, ex) {
     const goal = e.target.reps[i] ?? e.target.reps[e.target.reps.length - 1];
     const today = s ? `<b>${esc(setText(ex, s).replace(' kg', ''))}</b>${s.rpe != null ? `<small>RPE ${s.rpe}</small>` : ''}`
       : `<span class="muted">${goal ? (e.kind === 'max' ? `beat ${goal - 1}` : `aim ${goal}${e.kind === 'time' ? ' s' : ''}`) : ''}</span>`;
-    html += `<button class="set${i === now ? ' now' : ''}${s ? ' done' : ''}" ${s ? `data-act="edit-set" data-i="${i}"` : 'disabled'} aria-label="Set ${i + 1}${s ? ', tap to correct' : ''}">
-      <span class="n">${s && i !== now ? icon('check') : i + 1}</span><span class="was">${p ? esc(setText(ex, p).replace(' kg', '')) : '–'}</span><span class="is">${today}</span></button>`;
+    const fail = s ? s.fail : e.fails?.[i];
+    html += row({ i, s, on: i === now, mark: fail ? 'F' : s && i !== now ? icon('check') : i + 1, was: p ? esc(setText(ex, p).replace(' kg', '')) : '–', is: today });
   }
   return `<div class="sets"><div class="set-head"><span></span><span>Last time</span><span>Today</span></div>${html}</div>`;
 }
@@ -64,13 +72,14 @@ function controls(e, ex) {
   const cap = e.caps?.[i] ?? e.caps?.[e.caps.length - 1];
   const verb = editing != null ? 'Update' : 'Save';
   const warming = inWarm(e);
-  const rate = warming ? `<button class="btn primary" data-act="log">${verb} warm-up set</button>` : e.caps
+  const fail = !warming && (editing ? e.sets[i].fail : e.fails?.[i]);
+  const rate = warming || fail ? `<button class="btn primary" data-act="log">${verb} ${fail ? 'failure' : 'warm-up'} set</button>` : e.caps
     ? `<div class="rate"><p id="rate-label">Tap the effort to ${verb.toLowerCase()} set ${i + 1}</p><div class="rpe" role="group" aria-labelledby="rate-label">${[6, 7, 8, 9, 10].map((n) => `<button data-act="log" data-rpe="${n}" class="${n > cap ? 'over' : n === cap ? 'goal' : ''}"><b>${n}</b><small>${LEFT[n]}</small></button>`).join('')}</div></div>`
     : `<button class="btn primary" data-act="log">${verb} set ${i + 1}</button>`;
   const edit = editing != null
     ? '<div class="two"><button class="btn small" data-act="delete-set">Delete set</button><button class="btn small" data-act="cancel-edit">Cancel</button></div>'
     : warming ? '<button class="link" data-act="skip-warm">Skip warm-up</button>'
-      : e.caps ? '<button class="link" data-act="log">Save without RPE</button>' : '';
+      : e.caps && !fail ? '<button class="link" data-act="log">Save without RPE</button>' : '';
   return `${weight}${reps}${rate}${edit}`;
 }
 
@@ -132,6 +141,33 @@ function rebuild(entry, exId, slotId) {
 }
 
 const refresh = () => { save('active'); app.render(); };
+/** Changes which sets there are. What you were about to save stays, unless another set is next now. */
+function change(fn) {
+  const e = cur(), next = () => (warmLeft(e) ? e.warmPlan[e.warm?.length ?? 0] : e.sets.length);
+  const was = next(), correcting = editing != null;
+  editing = null;
+  if (!correcting && !warmLeft(e) && !e.sets.length && e.draft.w != null) e.workW = e.draft.w;
+  const result = fn(e);
+  if (correcting || next() !== was) e.draft = nextDraft(e);
+  refresh();
+  return result;
+}
+function deleteSet(i, warm) {
+  const a = S.active, e = cur();
+  if (!warm && !e.sets[i] && total(e) < 2) { toast('One set always stays. You can remove the exercise from the list.'); app.render(); return; }
+  const back = change(() => removeSet(e, i, warm));
+  const undo = () => { if (S.active === a && cur() === e) change(back); else if (S.active === a && a.entries.includes(e)) { back(); e.draft = nextDraft(e); refresh(); } };
+  toast(warm ? 'Warm-up set deleted.' : 'Set deleted.', { action: 'Undo', onAction: undo, ms: 6000 });
+}
+let typing = null; // set whose type is being chosen: { i, warm }
+function typeSheet() {
+  const e = cur(), { i, warm } = typing;
+  const now = warm ? 'warm' : (e.sets[i] ? e.sets[i].fail : e.fails?.[i]) ? 'fail' : 'set';
+  openSheet(`${sheetHead(`${warm ? 'Warm-up set' : 'Set'} ${i + 1}`)}<div class="list">${TYPES.map(([type, mark, name, text]) => {
+    const no = type === 'warm' && !canWarm(e, i, warm), small = no ? 'Save the set first, then mark it as a warm-up.' : text;
+    return `<button class="row" data-act="pick-type" data-type="${type}" ${no ? 'disabled' : ''} ${type === now ? 'aria-current="true"' : ''}><i class="type-mark is-${type}">${mark || (warm ? 1 : i + 1)}</i><span class="grow"><b>${name}</b>${small ? `<small>${small}</small>` : ''}</span>${type === now ? icon('check') : ''}</button>`;
+  }).join('')}</div><button class="btn danger" data-act="remove-set" data-i="${i}"${warm ? ' data-warm="1"' : ''}>Delete set</button>`);
+}
 function show(i) { editing = null; S.active.cur = i; closeSheet(); refresh(); window.scrollTo(0, 0); }
 
 export const trainActions = {
@@ -163,8 +199,8 @@ export const trainActions = {
     const set = { w: loaded(e) ? e.draft.w : null, reps: e.draft.reps, rpe: d.rpe ? +d.rpe : null, t: Date.now() };
     if (!editing) logSet(e, set);
     else {
-      const { i, warm } = editing, list = warm ? e.warm : e.sets;
-      list[i] = { ...set, t: list[i].t };
+      const { i, warm } = editing, list = warm ? e.warm : e.sets, { t, fail } = list[i];
+      list[i] = fail ? asFailure(e, { ...set, t }) : { ...set, t };
       editing = null;
       e.draft = warm ? nextDraft(e) : { w: set.w ?? e.draft.w, reps: nextReps(e, set) };
     }
@@ -172,14 +208,15 @@ export const trainActions = {
   },
   'edit-set'(d) { const e = cur(); editing = { i: +d.i, warm: !!d.warm }; const s = (d.warm ? e.warm : e.sets)[editing.i]; e.draft = { w: s.w, reps: s.reps }; app.render(); },
   'cancel-edit'() { const e = cur(); const s = editing.warm ? null : e.sets[editing.i]; editing = null; e.draft = s ? { w: s.w, reps: nextReps(e, s) } : nextDraft(e); refresh(); },
-  'delete-set'() {
-    const e = cur();
-    const { i, warm } = editing;
-    editing = null;
-    const [s] = (warm ? e.warm : e.sets).splice(i, 1);
-    if (warm) e.warmPlan.splice(i, 1); // deleted on purpose, so don't ask for it again
-    e.draft = warm || warmLeft(e) ? nextDraft(e) : { w: s.w, reps: s.reps };
-    refresh();
+  'delete-set'() { deleteSet(editing.i, editing.warm); },
+  'remove-set'(d) { closeSheet(); deleteSet(+d.i, !!d.warm); },
+  'set-type'(d) { typing = { i: +d.i, warm: !!d.warm }; typeSheet(); },
+  'pick-type'(d) {
+    const e = cur(), { i, warm } = typing;
+    closeSheet();
+    const at = change(() => setType(e, i, warm, d.type));
+    // A saved set that became a normal one still needs its effort
+    if (d.type === 'set' && at != null && e.caps && e.sets[at].rpe == null) trainActions['edit-set']({ i: at });
   },
   'skip-warm'() { const e = cur(); e.warmPlan.length = e.warm.length; e.draft = nextDraft(e); refresh(); },
   'add-warm'() {
@@ -191,7 +228,7 @@ export const trainActions = {
     refresh();
   },
   'extra-set'() { const e = cur(); e.extra = total(e) - e.planned + 1; e.draft.reps ||= e.sets[e.sets.length - 1]?.reps; refresh(); },
-  'less-set'() { const e = cur(); if (total(e) > Math.max(1, e.sets.length)) { e.extra = total(e) - e.planned - 1; refresh(); } },
+  'less-set'() { const e = cur(); if (total(e) > Math.max(1, e.sets.length)) change(() => removeSet(e, total(e) - 1, false)); },
   async 'remove-exercise'(d) {
     const a = S.active, i = +d.i, e = a.entries[i], n = logged(e), on = a.cur;
     if (a.entries.length < 2) return;

@@ -94,7 +94,7 @@ export function exercise(id) {
   ${n ? `<section class="card chart-card"><p class="chart-label">${series.label}</p><p class="num-l">${fmt(p.value)} <small>${series.unit}</small></p><p class="chart-sub">${shortDate(p.t)}: ${esc(p.text)}</p>
   ${n > 1 ? lineChart(series.points, { selected: i, dateText: shortDate, label: `${series.label} from ${fmt(series.points[0].value)} to ${fmt(series.points[n - 1].value)} ${series.unit} over ${n} sessions` }) : '<p class="muted small">The chart starts with your second session.</p>'}</section>` : ''}
   <div class="stats two-up">${exerciseBests(sessions, ex).map((b) => `<div><b>${esc(b.text)}</b><span>${b.name}, ${shortDate(b.t)}</span></div>`).join('')}</div>
-  <h2>Sessions</h2><div class="list">${[...sessions].reverse().map((s) => `<button class="row" data-act="go" data-to="log/${s.workoutId}"><span class="grow"><b>${relDate(s.start)}</b><small>${s.sets.map((x) => esc(setText(ex, x)) + (x.rpe != null ? ` at ${x.rpe}` : '')).join(', ')}</small></span>${icon('next')}</button>`).join('')}</div>`;
+  <h2>Sessions</h2><div class="list">${[...sessions].reverse().map((s) => `<button class="row" data-act="go" data-to="log/${s.workoutId}"><span class="grow"><b>${relDate(s.start)}</b><small>${s.sets.map((x) => esc(setText(ex, x)) + (x.fail ? ' F' : '') + (x.rpe != null ? ` at ${x.rpe}` : '')).join(', ')}</small></span>${icon('next')}</button>`).join('')}</div>`;
 }
 
 export const progressActions = {

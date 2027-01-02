@@ -187,6 +187,85 @@ export async function flow() {
   S.active.entries = [e1];
   logSet(e1, { w: 20, reps: 8, rpe: 8, t: early });
   check('no rest after the last set of the workout', [e1.sets.length, S.active.rest], [1, null]);
+
+  // The type of a set: touch its W or number
+  {
+  S.active = null; await startWorkout('d1'); await go('home'); await go('train');
+  const real = e0().target.w, full = e0().planned;
+  const pick = async (i, type) => { document.querySelectorAll('.set .n')[i].click(); await wait(); await click(`#sheet [data-type="${type}"]`); };
+  const ready = () => $('.train-foot .btn[data-act="log"]')?.textContent;
+  check('starts with a warm-up and 4 sets', [labels(), full], [['W', '1', '2', '3', '4'], 4]);
+  await pick(0, 'set');
+  check('a warm-up still to do becomes set 1', [labels(), e0().draft.w, !!$('.rpe')], [['1', '2', '3', '4', '5'], real, true]);
+  await pick(0, 'warm');
+  check('and back', [labels(), e0().draft.w < real, ready()], [['W', '1', '2', '3', '4'], true, 'Save warm-up set']);
+  await click('.set .n');
+  check('the list says which one it is', $('#sheet [aria-current]').dataset.type, 'warm');
+  await click('#sheet [data-act="close-sheet"]');
+  await click('[data-act="log"]');
+  await pick(1, 'fail');
+  check('a failure set has an F and one button', [labels(), ready(), !!$('.rpe')], [['W', 'F', '2', '3', '4'], 'Save failure set', false]);
+  await click('[data-act="weight"][data-d="1"]');
+  const heavier = e0().draft.w;
+  await click('.train-foot .btn[data-act="log"]');
+  check('it is saved as a real set, with nothing left', [e0().sets.map((x) => [x.w, x.rpe, x.fail]), e0().warm.length], [[[heavier, 10, true]], 1]);
+  check('the next one is a normal set', [labels(), !!$('.rpe')], [['W', 'F', '2', '3', '4'], true]);
+  await click('.set.fail'); await click('[data-act="reps"][data-d="1"]'); await click('.train-foot .btn[data-act="log"]');
+  check('correcting it keeps the F', [e0().sets[0].fail, e0().sets[0].rpe], [true, 10]);
+  await pick(1, 'set');
+  check('back to normal it asks for the effort', [isEditing(), $('#rate-label').textContent, e0().sets[0].rpe, 'fail' in e0().sets[0]], [true, 'Tap the effort to update set 1', null, false]);
+  await click('.rpe [data-rpe="8"]'); check('and takes it', e0().sets[0].rpe, 8);
+  await click('.rpe [data-rpe="8"]');
+  document.querySelectorAll('.set .n')[3].click(); await wait();
+  check('no warm-up to do once real sets started', $('#sheet [data-type="warm"]').disabled); await click('#sheet [data-act="close-sheet"]');
+  const saved = e0().sets[0];
+  await pick(1, 'warm');
+  check('a saved set can be a warm-up', [labels().length, labels()[1], e0().warm.length, e0().warm[1].w, e0().sets.length], [5, 'W', 2, saved.w, 1]);
+  await pick(1, 'set');
+  check('and a saved warm-up a real set, in its place', [labels().length, e0().warm.length, e0().sets.map((x) => x.t === saved.t)], [5, 1, [true, false]]);
+  await click('.rpe [data-rpe="8"]');
+
+  // Swipe a set to the left to delete it
+  const swipe = async (i, dx, dy = 0) => {
+    const el = document.querySelectorAll('.set .vals')[i], at = el.getBoundingClientRect(), x = at.right - 10, y = at.top + 10;
+    const send = (type, k) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 7, button: 0, buttons: 1, clientX: x + dx * k, clientY: y + dy * k }));
+    send('pointerdown', 0); send('pointermove', 0.5); send('pointermove', 1); send('pointerup', 1); await wait(90);
+    return document.querySelectorAll('.set-row.open').length;
+  };
+  check('scrolling or a short swipe shows nothing', [await swipe(1, -20, 80), await swipe(1, -25)], [0, 0]);
+  check('a swipe shows Delete', [await swipe(1, -90), getComputedStyle($('.set-row.open .swipe-delete')).visibility, isEditing()], [1, 'visible', false]);
+  check('one at a time', [await swipe(2, -90), [...document.querySelectorAll('.set-row')].findIndex((x) => x.classList.contains('open'))], [1, 2]);
+  check('swiping back hides it', await swipe(2, 90), 0);
+  const two = JSON.stringify(e0().sets);
+  await swipe(1, -90); await click('.set-row.open .swipe-delete');
+  check('the set is gone', [labels().length, e0().sets.length, JSON.stringify(e0().sets[0]) === JSON.stringify(JSON.parse(two)[1])], [4, 1, true]);
+  check('on disk too', (await getKV('active')).entries[0].sets.length, 1);
+  await click('#toast button');
+  check('Undo brings it back', [labels().length, JSON.stringify(e0().sets) === two], [5, true]);
+  await swipe(4, -90); await click('.set-row.open .swipe-delete');
+  check('also one still to do', [labels().length, e0().sets.length], [4, 2]);
+  await swipe(0, -90); await click('.set-row.open .swipe-delete');
+  check('and a warm-up', [labels().length, e0().warm.length, e0().sets.length], [3, 0, 2]);
+  await click('#toast button'); check('which comes back as well', [labels()[0], e0().warm.length], ['W', 1]);
+  await pick(2, 'fail'); await click('.pill[data-act="finish"]'); await click('#yes', 200);
+  const mixed = S.workouts.at(-1), e5 = mixed.entries[0];
+  check('history keeps W and F apart', [e5.warm.length, e5.sets.map((x) => !!x.fail), 'fails' in e5], [1, [false, true], false]);
+  await go(`log/${mixed.id}`);
+  check('and shows them', [$('.chips .warm-mark').textContent, $('.chips .fail-mark').textContent, $('.stats div:nth-child(2) b').textContent], ['W', 'F', '2']);
+  const asNormal = JSON.parse(JSON.stringify(S.workouts)); delete asNormal.at(-1).entries[0].sets[1].fail;
+  const own2 = slotOf('d1-1'), withF = target(own2, own2.ex, 'full'), logs = S.workouts;
+  S.workouts = asNormal; const without = target(own2, own2.ex, 'full'); S.workouts = logs;
+  check('a failure set counts exactly like a normal one', withF, without);
+  await click('[data-act="delete-workout"]'); await click('#yes', 150);
+  // The last one
+  await startWorkout('d1'); await go('home'); await go('train'); await click('[data-act="skip-warm"]');
+  for (let i = 0; i < 3; i++) { await swipe(0, -90); await click('.set-row.open .swipe-delete'); }
+  await swipe(0, -90); await click('.set-row.open .swipe-delete');
+  check('one set always stays', [labels(), $('#toast').textContent.startsWith('One set always stays')], [['1'], true]);
+  await pick(0, 'warm'); check('also when it becomes a warm-up', labels(), ['W', '1']);
+  S.active = null; await save('active'); await go('home');
+  }
+
   S.active = null;
   await startWorkout('d4'); S.active.entries[0].sets.push({ w: 0, reps: 8, rpe: 8, t: Date.now() }); await go('home'); await go('train');
 

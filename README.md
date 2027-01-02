@@ -38,7 +38,7 @@ GitHub builds it after each push (`.github/workflows/android.yml`). Install new 
 
 - Anyone else's routine: the Claude skill in `skills/carga-routine` turns a photo, spreadsheet or text into a routine file. Load it the same way.
 
-Warm-up sets show as a yellow W above set 1 and never count towards progression, records or volume. Change how many in Routine, on each exercise. For a new block, check `WARM` in `tools/build_routine.py`.
+Warm-up sets show as a yellow W above set 1 and never count towards progression, records or volume. Change how many in Routine, on each exercise. While training, touch the W or the number of a set to make it a warm-up, a normal set or a failure set. Failure sets show a red F, are saved with RPE 10 and count like any other set. Swipe a set to the left to delete it. For a new block, check `WARM` in `tools/build_routine.py`.
 
 After any change to the files, raise `VERSION` in `sw.js`. Installed phones then offer an update.
 

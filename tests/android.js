@@ -7,7 +7,7 @@ import { openSheet } from '../js/ui.js';
 const { sent, fromAndroid } = window;
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => document.querySelector(s);
-const click = async (s, ms) => { const el = $(s); if (!el) throw new Error(`Not on screen: ${s}`); el.click(); await wait(ms); };
+const click = async (s, ms) => { for (let i = 0; i < 40 && !$(s); i++) await wait(50); const el = $(s); if (!el) throw new Error(`Not on screen: ${s}`); el.click(); await wait(ms); };
 const go = async (h) => { location.hash = h; await wait(120); };
 
 export async function android() {

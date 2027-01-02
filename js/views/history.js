@@ -31,7 +31,7 @@ export function detail(id) {
       : st.change === 'up' ? `Goes up to ${weightText(ex, st.w)}.` : st.change === 'down' ? `Goes down to ${weightText(ex, st.w)}.` : st.reason;
     return `<section class="card entry"><button class="entry-head" data-act="go" data-to="exercise/${e.exId}"><b>${esc(ex.name)}</b>${recs.has(e.exId) ? `<span class="gold">${icon('trophy')}</span>` : ''}${icon('next')}</button>
       <small class="muted">${esc(goal)}</small>
-      <div class="chips">${(e.warm ?? []).map((s, j) => `<button data-act="edit-past" data-warm="1" data-w="${w.id}" data-e="${i}" data-s="${j}" aria-label="Warm-up set ${j + 1}, ${esc(setText(ex, s))}"><b><i class="warm-mark">W</i>${esc(setText(ex, s))}</b></button>`).join('')}${e.sets.map((s, j) => `<button data-act="edit-past" data-w="${w.id}" data-e="${i}" data-s="${j}"><b>${esc(setText(ex, s))}</b>${s.rpe != null ? `<small>RPE ${s.rpe}</small>` : ''}</button>`).join('')}</div>
+      <div class="chips">${(e.warm ?? []).map((s, j) => `<button data-act="edit-past" data-warm="1" data-w="${w.id}" data-e="${i}" data-s="${j}" aria-label="Warm-up set ${j + 1}, ${esc(setText(ex, s))}"><b><i class="warm-mark">W</i>${esc(setText(ex, s))}</b></button>`).join('')}${e.sets.map((s, j) => `<button data-act="edit-past" data-w="${w.id}" data-e="${i}" data-s="${j}"><b>${s.fail ? '<i class="fail-mark">F</i>' : ''}${esc(setText(ex, s))}</b>${s.rpe != null ? `<small>RPE ${s.rpe}</small>` : ''}</button>`).join('')}</div>
       <p class="outcome">${['up', 'down'].includes(st.change) && e.counts !== false ? changeMark(st.change) : ''}${esc(outcome)}</p></section>`;
   };
   return `${topBar(w.name, { right: `<button class="round" data-act="delete-workout" data-id="${w.id}" aria-label="Delete workout">${icon('trash')}</button>` })}
@@ -68,7 +68,7 @@ function editSheet(d) {
     if (!(reps > 0 && reps <= 600) || (loaded && !(kg <= 600 && kg >= (neg ? -200 : 0)))) { toast('Check the numbers.'); return; }
     s.reps = reps;
     if (loaded) s.w = kg;
-    if (e.caps && !d.warm) s.rpe = f.get('rpe') ? +f.get('rpe') : null;
+    if (e.caps && !d.warm) { s.rpe = f.get('rpe') ? +f.get('rpe') : null; if (s.rpe !== 10) delete s.fail; }
     finish('Set updated.');
   };
   document.getElementById('del-set').onclick = () => {

@@ -12,6 +12,7 @@ import { ai, aiActions, aiInputs } from './views/ai.js';
 import { tick, keepAwake } from './timer.js';
 import { isAndroid, send, on, copies } from './native.js';
 import { connect, publish } from './remote.js';
+import { swipeRows } from './swipe.js';
 
 const main = document.getElementById('main');
 const tabs = document.getElementById('tabs');
@@ -157,6 +158,7 @@ function serviceWorker() {
 }
 
 initSheet();
+swipeRows();
 window.history.scrollRestoration = 'manual';
 try {
   await load();

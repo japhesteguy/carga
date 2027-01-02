@@ -18,6 +18,7 @@ function stepOf(e) {
   const { reps } = e.draft, w = loaded(e) ? e.draft.w ?? null : null;
   const missing = loaded(e) && w == null ? 'weight' : !reps ? 'reps' : null;
   const buttons = warming ? [{ label: 'Save warm-up set', rpe: null }]
+    : e.fails?.[e.sets.length] ? [{ label: 'Save failure set', rpe: e.caps ? 10 : null }]
     : e.caps ? [7, 8, 9].map((rpe) => ({ label: `RPE ${rpe}`, rpe })) : [{ label: 'Save set', rpe: null }];
   return {
     slot: e.slotId, ex: e.exId, key: nextKey(e), w, reps: reps ?? 0, rest: 0,
