@@ -80,6 +80,16 @@ export function confirmSheet(title, text, yes, danger = false) {
   });
 }
 
+/** Ignores a second tap while the first one is still working. */
+export function once(fn) {
+  let busy = false;
+  return async (...args) => {
+    if (busy) return;
+    busy = true;
+    try { await fn(...args); } finally { busy = false; }
+  };
+}
+
 let toastTimer;
 export function toast(text, { action, onAction, ms = 3200 } = {}) {
   const el = document.getElementById('toast');

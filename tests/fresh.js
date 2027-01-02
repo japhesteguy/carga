@@ -1,13 +1,14 @@
 // A new person: opens Carga with nothing saved. Localhost only, ERASES this browser's data.
 // Run it with py tools/run_tests.py
 import { useSample } from './sample.js';
-import { S, app, load, save, adopt, emptyRoutine, hasRoutine, backupData, checkBackup, restore, addBackup } from '../js/store.js';
+import { S, app, load, save, adopt, emptyRoutine, hasRoutine, backupData, checkBackup, restore, addBackup, routineFromDays, startWorkout } from '../js/store.js';
 import { DEFAULT_EQUIPMENT, OLD_GYM } from '../js/equipment.js';
 import { getKV, replaceAll } from '../js/db.js';
 import { dayTitle } from '../js/ui.js';
 
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => document.querySelector(s);
+const click = async (s, ms) => { const el = $(s); if (!el) throw new Error(`Not on screen: ${s}`); el.click(); await wait(ms); };
 const go = async (h) => { location.hash = h; await wait(120); };
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
@@ -67,5 +68,94 @@ export async function fresh() {
   S.settings.lang = 'en';
   check('in English too', dayTitle({ number: 2, name: 'Push' }), 'Day 2: Push');
   check('an empty routine is complete enough to save', [emptyRoutine().days, emptyRoutine().block.phases.length, emptyRoutine().version], [[], 4, 0]);
+
+  // Building a routine in the app
+  await newPhone(); await noSetup(); S.settings.lang = 'en'; await save('settings');
+  const friday = new Date(2027, 0, 1);
+  const made = routineFromDays([5, 1, 3], friday);
+  check('three days, from Monday', [made.days.map((d) => [d.number, d.name, d.weekday]), made.block.start, made.version], [[[1, 'Day 1', 1], [2, 'Day 2', 3], [3, 'Day 3', 5]], '2027-01-04', 20270101]);
+  check('a day that is today starts today', routineFromDays([5], friday).block.start, '2027-01-01');
+  check('Sunday goes last', routineFromDays([0, 6], friday).days.map((d) => d.weekday), [6, 0]);
+
+  const pressed = () => [...document.querySelectorAll('.weekdays [aria-pressed="true"]')].map((b) => b.textContent);
+  await go('days');
+  check('seven days to choose', document.querySelectorAll('.weekdays button').length, 7);
+  await click('[data-act="create-days"]');
+  check('at least one', [$('#toast').textContent, hasRoutine()], ['Choose at least one day.', false]);
+  for (const d of [1, 3, 5, 5]) await click(`.weekdays [data-day="${d}"]`);
+  check('a second tap takes it away', pressed(), ['Monday', 'Wednesday']);
+  await click('.weekdays [data-day="5"]');
+  const create = $('[data-act="create-days"]'); create.click(); create.click(); await wait(200);
+  check('two taps make one routine, without questions', [S.routine.days.length, $('#sheet').open, location.hash, (await getKV('routine')).days.length], [3, false, '#routine', 3]);
+  check('the days are listed once by name', [...document.querySelectorAll('#main .list b')].map((b) => b.textContent), ['Day 1', 'Day 2', 'Day 3']);
+
+  const [one, two] = S.routine.days.map((d) => d.id);
+  const card = (id) => $(`.day-card[data-day="${id}"]`);
+  await go('home');
+  check('an empty day asks for exercises', [card(one).textContent.includes('Add exercises'), !!card(one).querySelector('[data-act="start"]')], [true, false]);
+  await go(`day/${one}`);
+  check('also on its own page', [$('#main .sticky').textContent.trim(), text().includes('0 st')], ['Add exercises', false]);
+  await click('#main .sticky button', 150);
+  check('and takes you there', location.hash, `#plan/${one}`);
+  const addExercise = async (id) => {
+    await click('[data-act="add-slot"]'); $('#sheet .search').value = S.library[id].en; $('#sheet .search').dispatchEvent(new Event('input')); await wait();
+    await click(`#ex-list [data-id="${id}"]`, 120); await click('#sheet [data-act="close-sheet"]');
+  };
+  await addExercise('bench-barbell');
+  await go('home');
+  check('with one, it can start', !!card(one).querySelector('[data-act="start"]'));
+  await click(`.day-card[data-day="${one}"] [data-act="start"]`, 150);
+  check('and the workout opens', [location.hash, S.active.entries.length, $('#main h1').textContent], ['#train', 1, S.library['bench-barbell'].en]);
+
+  // Editing days
+  const finishIt = async () => { S.active.entries[0].sets.push({ w: 20, reps: 8, rpe: 8, t: Date.now() }); await go('home'); await go('train'); await click('.pill[data-act="finish"]'); if ($('#yes')) await click('#yes'); await wait(200); return S.workouts.at(-1).id; };
+  const editDay = async (id) => { await go(`plan/${id}`); await click('[data-act="edit-day"]'); };
+  await editDay(one); await click('#remove-day');
+  check('the day of the open workout stays', [$('#toast').textContent, S.routine.days.length], ['Finish the open workout first.', 3]);
+  if ($('#sheet').open) await click('#sheet [data-act="close-sheet"]');
+  await finishIt();
+  await editDay(one);
+  $('#day [name="name"]').value = '<b>x</b>'; await click('#day .primary', 120);
+  check('a name is shown as typed', [$('#main h1').textContent, $('#main h1 b')], ['Day 1: <b>x</b>', null]);
+  await go('routine'); check('everywhere', $('#main .list .row b').textContent, 'Day 1: <b>x</b>');
+  await go('home'); check('on Home too', card(one).querySelector('strong').textContent, '<b>x</b>');
+  await editDay(one); $('#day [name="name"]').value = '  '; await click('#day .primary', 120);
+  check('a name can\'t be empty', [$('#toast').textContent, S.routine.days[0].name], ['Write a name for this day.', '<b>x</b>']);
+  await click('#sheet [data-act="close-sheet"]');
+  await editDay(one); $('#day [name="weekday"]').value = '4'; await click('#day .primary', 120);
+  check('another weekday moves it', S.routine.days.map((d) => [d.number, d.id === one, d.name, d.weekday]), [[1, false, 'Day 1', 3], [2, true, '<b>x</b>', 4], [3, false, 'Day 3', 5]]);
+
+  await go(`plan/${two}`); await addExercise('plank');
+  await startWorkout(two); await go('train'); S.active.entries[0].sets.push({ w: null, reps: 30, rpe: null, t: Date.now() });
+  await go('home'); await go('train'); await click('.pill[data-act="finish"]'); if ($('#yes')) await click('#yes'); await wait(200);
+  const past = S.workouts.at(-1);
+  await editDay(two); await click('#remove-day'); await click('#yes', 150);
+  check('removing a day numbers the rest again', [S.routine.days.map((d) => [d.number, d.name]), location.hash], [[[1, '<b>x</b>'], [2, 'Day 2']], '#routine']);
+  check('its workouts stay', [S.workouts.includes(past), S.workouts.length], [true, 2]);
+  for (const page of [`log/${past.id}`, `done/${past.id}`]) { await go(page); check(`${page.split('/')[0]} of a removed day opens`, [/undefined|NaN|not found/.test(text()), text().includes('Stretches')], [false, false]); }
+
+  await go('routine');
+  for (let i = 0; i < 5; i++) { await click('[data-act="add-day"]', 150); await go('routine'); }
+  check('up to seven days, each on a free one', [S.routine.days.map((d) => d.weekday), !!$('[data-act="add-day"]')], [[1, 2, 3, 4, 5, 6, 0], false]);
+  await go('home'); check('seven days fit', document.documentElement.scrollWidth <= window.innerWidth + 1);
+
+  // Another routine in its place, with a workout open
+  await startWorkout(one); S.active.entries[0].sets.push({ w: 20, reps: 8, rpe: 8, t: Date.now() }); await save('active');
+  await go('days'); await click('.weekdays [data-day="2"]'); await click('[data-act="create-days"]');
+  check('replacing asks first', [$('#sheet h2').textContent, S.routine.days.length], ['Replace your routine?', 7]);
+  await click('#yes', 200);
+  check('the history and the open workout stay', [S.routine.days.length, S.workouts.length, S.active.entries.length, !!S.routine.exercises.plank], [1, 2, 1, true]);
+  await go('home'); await go('train'); await click('.pill[data-act="finish"]'); if ($('#yes')) await click('#yes'); await wait(200);
+  check('and it can be finished', [S.workouts.length, S.active], [3, null]);
+  await go('home'); check('the new day is not done', card(S.routine.days[0].id).textContent.includes('Done'), false);
+
+  // A day with nothing for a lighter week
+  S.routine.block.phases = ['deload']; await go(`plan/${S.routine.days[0].id}`); await addExercise('flexiones-fallo');
+  S.routine.block.start = new Date(Date.now()).toLocaleDateString('sv'); await go('home');
+  await click('.day-card [data-act="start"]', 150);
+  check('nothing to do in a lighter week is explained', [S.active, location.hash, $('#toast').textContent], [null, '#home', 'This day has no sets in a lighter week.']);
+
+  await editDay(S.routine.days[0].id); await click('#remove-day'); await click('#yes', 150); await go('home');
+  check('without days, Home asks for a routine again', [text().includes('Add your routine'), text().includes('Past workouts')], [true, true]);
   return out;
 }

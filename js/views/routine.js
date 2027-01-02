@@ -14,18 +14,18 @@ export function routine() {
   return `${topBar('Routine', { back: false, right: `<button class="round" data-act="go" data-to="settings" aria-label="Settings">${icon('gear')}</button>` })}
   ${hasRoutine() ? '' : `<p class="muted lead">Add your routine</p>${choicesHtml()}`}
   ${hasRoutine() ? `<p class="muted lead">${weekText()}</p>
-  <div class="list">${S.routine.days.map((d) => `<button class="row" data-act="go" data-to="plan/${d.id}"><span class="grow"><b>${esc(dayTitle(d))}</b><small>${plural(d.slots.length, 'exercise')}, ${plural(d.slots.filter((s) => !s.optional).reduce((n, s) => n + s.sets, 0), 'main set')}</small></span>${icon('next')}</button>`).join('')}</div>` : ''}`;
+  <div class="list">${S.routine.days.map((d) => `<button class="row" data-act="go" data-to="plan/${d.id}"><span class="grow"><b>${esc(dayTitle(d))}</b><small>${plural(d.slots.length, 'exercise')}, ${plural(d.slots.filter((s) => !s.optional).reduce((n, s) => n + s.sets, 0), 'main set')}</small></span>${icon('next')}</button>`).join('')}</div>${S.routine.days.length < 7 ? '<button class="btn" data-act="add-day">Add a day</button>' : ''}` : ''}`;
 }
 
 export function plan(dayId) {
   const d = dayOf(dayId);
   if (!d) return topBar('Day not found');
-  return `${topBar(dayTitle(d))}<p class="muted lead">Tap an exercise to change it.</p>
+  return `${topBar(dayTitle(d))}<p class="muted lead">${d.slots.length ? 'Tap an exercise to change it.' : 'No exercises yet.'}</p>
   <div class="list">${d.slots.map((s, i) => {
     const ex = exOf(s.ex);
     return `<div class="row"><button class="grow" data-act="edit-slot" data-day="${d.id}" data-slot="${s.id}"><b>${esc(ex.name)}</b><small>${plural(s.sets, 'set')}${warmText(s, ex)}, ${rangeText({ ...s, kind: ex.kind, uni: ex.uni })}${s.rpe ? `, ${rpeText(caps(s))}` : ''}${s.optional ? ', optional' : ''}</small></button>
     <button class="round small" data-act="move-slot" data-day="${d.id}" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('up2')}</button><button class="round small" data-act="move-slot" data-day="${d.id}" data-i="${i}" data-d="1" aria-label="Move down" ${i < d.slots.length - 1 ? '' : 'disabled'}>${icon('down2')}</button></div>`;
-  }).join('')}</div><button class="btn" data-act="add-slot" data-day="${d.id}">Add an exercise</button>`;
+  }).join('')}</div><button class="btn" data-act="add-slot" data-day="${d.id}">Add an exercise</button><button class="btn" data-act="edit-day" data-day="${d.id}">Change this day</button>`;
 }
 
 function slotSheet(dayId, slotId) {

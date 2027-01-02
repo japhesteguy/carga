@@ -1,13 +1,13 @@
 import { S, app, exs, eq, exOf, dayOf, phaseNow, target, chosenEx, doneThisWeek, suggestedDay, startWorkout, hasRoutine, backupDue } from '../store.js';
-import { esc, icon, plural, kg, relDate, duration, changeMark, targetText, topBar, stretchList, confirmSheet, rpeText, rangeText, warmText, dayTitle } from '../ui.js';
+import { esc, icon, plural, kg, relDate, duration, changeMark, targetText, topBar, stretchList, confirmSheet, toast, rpeText, rangeText, warmText, dayTitle } from '../ui.js';
 import { choicesHtml } from './setup.js';
+import { WEEKDAYS } from './days.js';
 import { bodySvg } from '../bodymap.js';
 import { blockStart } from '../progression.js';
 import { isAndroid, copies } from '../native.js';
 import { muscleSets, mapLevels, workoutMinutes, periodRange, periodTotals, weightChanges, allRecords } from '../stats.js';
 
 const PHASES = { calibration: 'Finding your weights', full: 'Full volume', deload: 'Lighter week' };
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const startText = () => new Date(blockStart(S.routine.block)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }).replace(',', '');
 export function weekText() {
@@ -27,6 +27,7 @@ export function trend(change, label) {
   return `<span class="trend">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}% vs ${label}</span>`;
 }
 
+const addButton = (day) => `<button class="btn primary" data-act="go" data-to="plan/${day.id}">Add exercises</button>`;
 function dayCard(day, { today, done }) {
   const active = S.active?.dayId === day.id;
   const levels = mapLevels(muscleSets(day.slots.filter((s) => !s.optional), exs(), (s) => s.sets));
@@ -40,7 +41,7 @@ function dayCard(day, { today, done }) {
       <strong>${esc(day.name)}</strong>
       <span class="muted">${plural(main.length, 'exercise')}, ${plural(sets, 'set')}</span>
     </button>
-    <button class="btn ${done && !active ? '' : 'primary'}" data-act="start" data-day="${day.id}">${active ? 'Resume' : done ? 'Start again' : 'Start'}</button>
+    ${active || day.slots.length ? `<button class="btn ${done && !active ? '' : 'primary'}" data-act="start" data-day="${day.id}">${active ? 'Resume' : done ? 'Start again' : 'Start'}</button>` : addButton(day)}
     ${active ? '<button class="btn" data-act="finish">Finish workout now</button><button class="link danger" data-act="discard">Discard workout</button>' : ''}
   </article>`;
 }
@@ -77,7 +78,7 @@ export function home() {
 export function afterHome() {
   if (!hasRoutine()) return;
   const { day } = suggestedDay();
-  showDay(S.active?.dayId ?? day.id, false);
+  showDay((dayOf(S.active?.dayId) ?? day).id, false);
 }
 export function showDay(id, smooth = true) {
   const box = document.getElementById('days');
@@ -98,16 +99,17 @@ export function day(id) {
   const opt = d.slots.filter((s) => s.optional);
   return `${topBar(dayTitle(d))}
   <p class="muted lead">${weekText()}</p>
-  <details class="card fold"><summary>Warm-up <small>${d.warmup.length} steps</small></summary>${stretchList(d.warmup)}</details>
+  ${d.warmup.length ? `<details class="card fold"><summary>Warm-up <small>${plural(d.warmup.length, 'step')}</small></summary>${stretchList(d.warmup)}</details>` : ''}
   <div class="list">${d.slots.filter((s) => !s.optional).map(row).join('')}</div>
   ${opt.length ? `<h3 class="list-title">Optional, skip if tired</h3><div class="list">${opt.map(row).join('')}</div>` : ''}
-  <details class="card fold"><summary>Stretches for the end <small>${d.cooldown.length} stretches</small></summary>${stretchList(d.cooldown)}</details>
-  <div class="sticky"><button class="btn primary" data-act="start" data-day="${id}">${active ? 'Resume' : 'Start'}</button></div>`;
+  ${d.cooldown.length ? `<details class="card fold"><summary>Stretches for the end <small>${plural(d.cooldown.length, 'stretch', 'stretches')}</small></summary>${stretchList(d.cooldown)}</details>` : ''}
+  <div class="sticky">${active || d.slots.length ? `<button class="btn primary" data-act="start" data-day="${id}">${active ? 'Resume' : 'Start'}</button>` : addButton(d)}</div>`;
 }
 
 export const homeActions = {
   'show-day': (d) => showDay(d.day),
   async start(d) {
+    if (S.active?.dayId !== d.day && !dayOf(d.day).slots.some((s) => target(s).plan.sets)) { toast('This day has no sets in a lighter week.'); return; }
     if (S.active && S.active.dayId !== d.day) {
       const logged = S.active.entries.some((e) => e.sets.length || e.warm?.length);
       if (logged) {

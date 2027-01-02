@@ -3,7 +3,7 @@ import * as db from './db.js';
 import { DEFAULT_EQUIPMENT, upgradeGym } from './equipment.js';
 import { blockWeek, blockStart, nextTarget, warmSets, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
 import { muscleSets } from './stats.js';
-import { checkFile, ID, dayText } from './draft.js';
+import { checkFile, ID, dayText, dayNumber, nextWeekday } from './draft.js';
 
 const DAY = 86400000;
 const DEFAULT_SETTINGS = { equipment: DEFAULT_EQUIPMENT, sound: true, alt: {}, lastBackup: 0, firstUse: 0 };
@@ -81,10 +81,11 @@ export function target(slot, exId = chosenEx(slot), phase = phaseNow().phase) {
   return nextTarget({ workouts: S.workouts, ex: exOf(exId), slot, eq: eq(), phase, halved: isHalved(slot.id), since: blockStart(S.routine.block) });
 }
 
-/** Days finished since this training week began. */
+/** Days finished since this training week began. Day ids repeat between routines, so the workout must also have an exercise of the day. */
 export function doneThisWeek(now = Date.now()) {
   const from = weekStart(now, S.routine.block);
-  return new Set(S.workouts.filter((w) => w.start >= from && w.start <= now).map((w) => w.dayId));
+  const ofDay = (w) => w.entries.some((e) => dayOf(w.dayId)?.slots.some((s) => s.ex === e.exId || s.alts?.includes(e.exId)));
+  return new Set(S.workouts.filter((w) => w.start >= from && w.start <= now && ofDay(w)).map((w) => w.dayId));
 }
 
 /** The day to open on: today's, or on a rest day the first one still pending. */
@@ -180,7 +181,48 @@ export async function applyRoutine(next) {
   S.routine = mergeRoutine(next);
   S.settings.alt = {};
   S.adjust.halved = {};
-  await Promise.all([save('routine'), save('settings'), save('adjust')]);
+  if (S.active) {
+    // Ids repeat between routines: an open workout must not take another exercise's slot for its own.
+    const mine = S.active.entries.filter((e) => { const s = slotOf(e.slotId); return s && (s.ex === e.exId || s.alts?.includes(e.exId)); });
+    S.active.entries.forEach((e, i) => { if (!mine.includes(e)) e.slotId = `old-${i}`; });
+    if (!mine.length) S.active.dayId = 'old';
+  }
+  await Promise.all([save('routine'), save('settings'), save('adjust'), ...(S.active ? [save('active')] : [])]);
+}
+
+// Days of a routine made here
+/** Weekdays in the order people plan them, with Sunday last. */
+export const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const DEFAULT_NAME = /^(Day|Día) \d+$/;
+const newDay = (id, number, weekday) => ({ id, number, name: `${S.settings.lang === 'en' ? 'Day' : 'Día'} ${number}`, weekday, slots: [], warmup: [], cooldown: [] });
+export function routineFromDays(weekdays, today = new Date(Date.now())) {
+  const days = WEEK.filter((w) => weekdays.includes(w)).map((w, i) => newDay(`d${i + 1}`, i + 1, w));
+  return {
+    ...emptyRoutine(), version: dayNumber(today), name: S.settings.lang === 'en' ? 'My routine' : 'Mi rutina', days,
+    block: { start: dayText(nextWeekday(days[0].weekday, today)), phases: ['full', 'full', 'full', 'full'] },
+  };
+}
+/** Puts a day where its weekday goes, and numbers them all. Days only called "Day 2" follow their number. */
+function placeDay(day) {
+  const list = S.routine.days.filter((d) => d !== day);
+  if (day) { const i = list.findIndex((d) => WEEK.indexOf(d.weekday) > WEEK.indexOf(day.weekday)); list.splice(i < 0 ? list.length : i, 0, day); }
+  list.forEach((d, i) => { d.number = i + 1; if (DEFAULT_NAME.test(d.name)) d.name = d.name.replace(/\d+$/, i + 1); });
+  S.routine.days = list;
+  return save('routine');
+}
+export async function addDay(weekday) {
+  const day = newDay(`d${Date.now()}`, 1, weekday);
+  await placeDay(day);
+  return day.id;
+}
+export async function editDay(id, { name, weekday }) {
+  const day = dayOf(id), moved = day.weekday !== weekday;
+  Object.assign(day, { name, weekday });
+  await (moved ? placeDay(day) : save('routine'));
+}
+export async function removeDay(id) {
+  S.routine.days = S.routine.days.filter((d) => d.id !== id);
+  await placeDay();
 }
 
 /** A routine file can come from anyone, so it gets every check. */

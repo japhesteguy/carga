@@ -6,6 +6,7 @@ import { history as historyView, detail, historyActions } from './views/history.
 import { progress, records, exercise, progressActions, progressChanges, progressInputs, dragLine } from './views/progress.js';
 import { routine, plan, settings, afterSettings, copiesText, routineActions, routineChanges } from './views/routine.js';
 import { gymActions, gymChanges } from './views/gym.js';
+import { days, daysActions } from './views/days.js';
 import { tick, keepAwake } from './timer.js';
 import { isAndroid, send, on, copies } from './native.js';
 
@@ -24,6 +25,7 @@ const ROUTES = {
   exercise: { view: exercise, tab: 'progress' },
   routine: { view: routine, tab: 'routine' },
   plan: { view: plan, tab: 'routine' },
+  days: { view: days, tab: 'routine' },
   settings: { view: settings, after: afterSettings, tab: 'routine' },
 };
 
@@ -88,7 +90,7 @@ on('copied', ({ ok, at }) => {
 });
 
 const actions = {
-  ...homeActions, ...trainActions, ...historyActions, ...progressActions, ...routineActions, ...gymActions,
+  ...homeActions, ...trainActions, ...historyActions, ...progressActions, ...routineActions, ...gymActions, ...daysActions,
   go: (d) => { closeSheet(); app.go(d.to); },
   back: () => { if (window.history.length > 1) window.history.back(); else app.go(ROUTES[parse().name].tab ?? 'home'); },
   'close-sheet': closeSheet,
