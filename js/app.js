@@ -8,6 +8,7 @@ import { routine, plan, settings, afterSettings, copiesText, routineActions, rou
 import { gymActions, gymChanges } from './views/gym.js';
 import { days, daysActions } from './views/days.js';
 import { setup, afterSetup, setupDetour, setupBack, setupActions } from './views/setup.js';
+import { ai, aiActions, aiInputs } from './views/ai.js';
 import { tick, keepAwake } from './timer.js';
 import { isAndroid, send, on, copies } from './native.js';
 
@@ -27,6 +28,7 @@ const ROUTES = {
   routine: { view: routine, tab: 'routine' },
   plan: { view: plan, tab: 'routine' },
   days: { view: days, tab: 'routine' },
+  ai: { view: ai, tab: 'routine' },
   setup: { view: setup, after: afterSetup },
   settings: { view: settings, after: afterSettings, tab: 'routine' },
 };
@@ -94,13 +96,14 @@ on('copied', ({ ok, at }) => {
 });
 
 const actions = {
-  ...homeActions, ...trainActions, ...historyActions, ...progressActions, ...routineActions, ...gymActions, ...daysActions, ...setupActions,
+  ...homeActions, ...trainActions, ...historyActions, ...progressActions, ...routineActions, ...gymActions, ...daysActions, ...setupActions, ...aiActions,
   go: (d) => { closeSheet(); app.go(d.to); },
   back: () => { if (S.settings.setup) setupBack(parse().name); else if (window.history.length > 1) window.history.back(); else app.go(ROUTES[parse().name].tab ?? 'home'); },
   'close-sheet': closeSheet,
   gif: (d) => gifSheet(d.id),
   'reload-gif': () => loadDemo(),
 };
+const inputs = { ...progressInputs, ...aiInputs };
 const changes = { ...progressChanges, ...routineChanges, ...gymChanges };
 
 document.addEventListener('click', (e) => {
@@ -108,7 +111,7 @@ document.addEventListener('click', (e) => {
   if (el && !el.disabled) actions[el.dataset.act]?.(el.dataset, el);
 });
 document.addEventListener('change', (e) => { const k = e.target.dataset?.change; if (k) changes[k]?.(e.target.value, e.target); });
-document.addEventListener('input', (e) => { const k = e.target.dataset?.input; if (k) progressInputs[k]?.(e.target.value); });
+document.addEventListener('input', (e) => { const k = e.target.dataset?.input; if (k) inputs[k]?.(e.target.value); });
 document.addEventListener('pointerdown', (e) => { const svg = e.target.closest?.('[data-drag="line"]'); if (svg) dragLine(svg, e.clientX); });
 document.addEventListener('pointermove', (e) => { const svg = e.buttons || e.pointerType === 'mouse' ? e.target.closest?.('[data-drag="line"]') : null; if (svg) dragLine(svg, e.clientX); });
 window.addEventListener('online', () => loadDemo(document.querySelector('.demo.failed')));

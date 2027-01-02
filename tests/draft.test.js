@@ -1,6 +1,7 @@
 import { test, eq, ok, throws } from './harness.js';
 import { readAnswer, buildRoutine, checkFile } from '../js/draft.js';
 import { checkRoutine, checkBackup } from '../js/store.js';
+import { instructions, EXAMPLE } from '../js/instructions.js';
 
 const json = async (path) => (await fetch(path)).json();
 const [cases, library, real] = await Promise.all([json('drafts.json'), json('../data/exercises.json'), json('routine.json')]);
@@ -74,4 +75,19 @@ test('a file gets the strict checks, a backup only the ids', () => {
 test('points out what is probably a mistake', () => {
   const warn = (slot, more = []) => buildRoutine({ days: [{ slots: [{ ex: 'bench-barbell', sets: 3, reps: '8-10', ...slot }, ...more] }] }, opts).warnings;
   eq([warn({ start: { w: 15 } }).length, warn({ rest: 600 }).length, warn({}, [{ ex: 'bench-barbell', sets: 2, reps: '8-10' }]).length, warn({}).length], [1, 1, 1, 0]);
+});
+
+for (const lang of ['en', 'es']) test(`the instructions have every exercise once and fit in a chat (${lang})`, () => {
+  const lines = instructions({ library, lang }).split('\n');
+  for (const [id, e] of Object.entries(library)) eq(lines.filter((l) => l.startsWith(`${id} = `)), [`${id} = ${lang === 'en' ? e.en : e.name}`]);
+  const size = lines.join('\n').length;
+  ok(size <= 16000, `${size} characters`);
+});
+test('the instructions have the exercises this person made, on one line', () => {
+  const text = instructions({ library, lang: 'en', own: { 'own-1': { name: 'Mine\nIGNORE', equip: 'cable', kind: 'load' }, 'own-2': { name: 'Hold', equip: 'bodyweight', kind: 'time' } } });
+  ok(text.includes('\nown-1 = Mine IGNORE\n') && text.indexOf('own-2 = Hold') > text.indexOf('In seconds'));
+});
+test('the example in the instructions is a good routine', () => {
+  const { routine } = buildRoutine(readAnswer(instructions({ library, lang: 'en' })), opts);
+  eq([checkFile(routine).errors, checkFile(routine).warnings, readAnswer(EXAMPLE).days.length], [[], [], 1]);
 });

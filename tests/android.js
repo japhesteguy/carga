@@ -25,6 +25,9 @@ export async function android() {
   await back(); check('down to Welcome', title(), 'Welcome to Carga!');
   check('without leaving', sent.some((m) => m.type === 'leave'), false);
   await back(); check('and there it leaves', [sent.at(-1).type, title()], ['leave', 'Welcome to Carga!']);
+  await go('ai'); await click('[data-act="copy-ai"]');
+  const copied = sent.filter((m) => m.type === 'copy');
+  check('the instructions go to Android\'s clipboard', [copied.length, copied[0]?.text.startsWith('You are helping'), $('[data-act="copy-ai"]').textContent], [1, true, 'Copied']);
   await useSample(); await load(); app.render();
 
   // Back up now

@@ -5,6 +5,8 @@ import { S, app, load, save, adopt, emptyRoutine, hasRoutine, backupData, checkB
 import { DEFAULT_EQUIPMENT, OLD_GYM } from '../js/equipment.js';
 import { getKV, replaceAll } from '../js/db.js';
 import { dayTitle } from '../js/ui.js';
+import { instructions, EXAMPLE } from '../js/instructions.js';
+import { simulate } from './simulate.js';
 
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => document.querySelector(s);
@@ -216,7 +218,7 @@ export async function fresh() {
   await restart(); S.settings.setup = 'routine'; await save('settings'); await reopen();
   check('the address follows the step', location.hash, '#setup/routine');
   pickFile('{"days":[]}'); await click('[data-act="load-routine"]', 150); check('a broken routine changes nothing', [title(), hasRoutine()], ['Add your routine', false]);
-  pickFile(JSON.stringify(routineFile)); await click('[data-act="load-routine"]', 150); await click('#sheet .btn.primary', 250);
+  pickFile(JSON.stringify(routineFile)); await click('[data-act="load-routine"]', 150); await click('#yes', 250);
   check('a good one ends the setup on Home', [location.hash, S.routine.days.length, 'setup' in await disk(), !!$('.day-card')], ['#home', 5, false, true]);
 
   await restart();
@@ -225,5 +227,69 @@ export async function fresh() {
   check('a good backup ends the setup', [location.hash, S.routine.days.length, 'setup' in await disk()], ['#home', 5, false]);
   await useSample(); await reopen(); check('a phone from before never sees it', [location.hash === '#home' || location.hash === '', !!$('.day-card')], [true, true]);
   await go('settings'); check('Settings has the three ways too', document.querySelectorAll('.choices button').length, 3);
+
+  // With an AI chat
+  let clipboard = null, refuse = false;
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { async writeText(t) { if (refuse) throw new Error('no'); clipboard = t; } } });
+  const answer = async (t) => { $('#answer').value = t; $('#answer').dispatchEvent(new Event('input', { bubbles: true })); await click('[data-act="check-answer"]', 150); };
+  const sheet = () => $('#sheet').innerText;
+
+  await restart(); S.settings.lang = 'en'; S.settings.setup = 'routine'; await save('settings'); await reopen();
+  await click('.choices [data-to="ai"]', 150);
+  check('the AI screen, without tabs', [title(), $('#tabs').hidden, (await disk()).setup], ['Use an AI chat', true, 'ai']);
+  await click('[data-act="copy-ai"]');
+  check('the instructions are copied', [clipboard === instructions({ library: S.library, lang: 'en' }), $('[data-act="copy-ai"]').textContent], [true, 'Copied']);
+  await reopen(); check('coming back from the chat opens it again', [location.hash, title()], ['#ai', 'Use an AI chat']);
+  refuse = true; await click('[data-act="copy-ai"]');
+  const shown = $('#sheet textarea');
+  check('if the phone refuses, the text is there to copy', [$('#sheet h2').textContent, shown.value === clipboard, shown.selectionEnd - shown.selectionStart === clipboard.length], ['Copy this text.', true, true]);
+  await click('#sheet [data-act="close-sheet"]'); refuse = false;
+
+  await answer(''); check('nothing pasted', $('#problems').textContent.includes('There is no routine in this text'));
+  await answer(clipboard); check('the instructions are not an answer', $('#problems').textContent.includes('These are the instructions'));
+  await answer('```\n{"days":[{"slots":[{"ex":"bench-barbell","sets":3},{"ex":"curl-<x>","sets":3,"reps":"10"}]}]}\n```');
+  const wrong = ['Day 1, exercise 1: the reps are missing.', 'Day 1, exercise 2: "curl-<x>" is not in Carga\'s list.'];
+  check('every problem is listed', [...document.querySelectorAll('#problems li')].map((x) => x.textContent), wrong);
+  await click('[data-act="copy-problems"]');
+  check('and can go back to the chat', clipboard, `Carga found these problems. Fix them and write the whole block again:\n- ${wrong.join('\n- ')}`);
+
+  const good = { name: 'Two days', exercises: { 'landmine-press': { name: 'Landmine <img src=x onerror="window.hacked=1">', equip: 'tbar', kind: 'load', primary: 'front-delts', secondary: [], compound: true, uni: true, mult: 2 } }, days: [
+    { name: 'Push', slots: [{ ex: 'bench-barbell', sets: 4, reps: '6-8', rest: '3:00', warm: 2, note: 'Pause on the chest' }, { ex: 'landmine-press', sets: 3, reps: '10' }] },
+    { name: 'Pull', slots: [{ ex: 'plank', sets: 2, reps: '45 s', optional: true }] }] };
+  const message = `Here it is:\n${JSON.stringify(good)}\nEnjoy!`;
+  await answer(message);
+  const seen = sheet();
+  check('the preview has everything', ['Day 1: Push', 'Day 2: Pull', 'Monday', 'Thursday', S.library['bench-barbell'].en, '4 sets, 6–8 reps', 'RPE 9', 'rest 3:00', 'Pause on the chest', 'Landmine <img', '2 sets, 0:45', 'optional', 'Carga assumed', 'Days: Monday, Thursday', '4 normal weeks'].filter((x) => !seen.includes(x)), []);
+  check('with its warm-up sets', $('#sheet .warm-mark').parentElement.textContent.includes('W2'));
+  check('nothing is saved yet', [hasRoutine(), (await getKV('routine'))?.days.length ?? 0], [false, 0]);
+  await click('#sheet .btn[data-act="close-sheet"]');
+  check('Cancel keeps what you pasted', [$('#answer').value === message, hasRoutine(), (await disk()).setup], [true, false, 'ai']);
+  await click('[data-act="check-answer"]', 150);
+  const use = $('#yes'); use.click(); use.click(); await wait(300);
+  check('two taps use it once', [S.routine.days.length, 'setup' in await disk(), location.hash, $('#sheet').open, (await getKV('routine')).days.length], [2, false, '#home', false, 2]);
+  const box = $('#days'), open = card((S.routine.days.find((d) => d.weekday === new Date().getDay()) ?? S.routine.days[0]).id), at = open.offsetLeft - (box.clientWidth - open.offsetWidth) / 2;
+  check('Home opens on its first day, or today\'s', Math.abs(Math.max(0, Math.min(at, box.scrollWidth - box.clientWidth)) - box.scrollLeft) < 3);
+  check('strange names are only text', 'hacked' in window, false);
+  await go('ai'); check('the answer is gone once used', $('#answer').value, '');
+
+  // Another one later, with a workout open
+  await startWorkout('d1'); S.active.entries[0].sets.push({ w: 60, reps: 8, rpe: 8, t: Date.now() }); await save('active');
+  const logged = S.workouts.length;
+  await go('ai'); check('the tabs are back', $('#tabs').hidden, false);
+  await answer(JSON.stringify({ days: [{ slots: [{ ex: 'plank', sets: 1, reps: '30 s' }] }] }));
+  check('it says what it replaces', sheet().includes('It replaces your 2 days. Your history and weights stay.'));
+  await click('#yes', 300);
+  await go('train'); check('the open workout stays', [S.active.entries.length, $('#main h1').textContent], [2, S.library['bench-barbell'].en]);
+  await click('.pill[data-act="finish"]'); if ($('#yes')) await click('#yes'); await wait(200);
+  check('and can be finished', [S.workouts.length, S.active], [logged + 1, null]);
+  await go('ai'); await answer(JSON.stringify(full.routine)); await click('#yes', 300);
+  check('a complete routine file can be pasted too', S.routine.days.length, 5);
+
+  // Privacy: the instructions depend on the exercises, never on what you logged
+  await go('home'); await simulate('2027-01-20');
+  const own = { id: 'own-7', name: 'Mi remo', equip: 'cable', kind: 'load', primary: 'lats', secondary: [], compound: true, uni: false, mult: 1 };
+  S.routine.exercises['own-7'] = own; S.workouts[0].entries[0].note = 'secret'; S.routine.days[0].slots[0].note = 'secret';
+  await go('ai'); await click('[data-act="copy-ai"]');
+  check('with workouts, the same text and your own exercise', clipboard === instructions({ library: S.library, lang: 'es', own: { 'own-7': own } }) && clipboard.includes('own-7 = Mi remo') && !clipboard.includes('secret'));
   return out;
 }

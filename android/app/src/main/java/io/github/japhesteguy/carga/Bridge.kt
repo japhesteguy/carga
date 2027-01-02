@@ -1,5 +1,7 @@
 package io.github.japhesteguy.carga
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context.MODE_PRIVATE
 import android.net.Uri
 import android.util.Log
@@ -33,6 +35,7 @@ class Bridge(private val activity: MainActivity) : WebMessageListener {
                 toSave.writeText(m.getString("text"))
                 activity.askWhereToSave(m.getString("name"))
             }
+            "copy" -> activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Carga", m.getString("text")))
             "leave" -> activity.leave()
         }
     }

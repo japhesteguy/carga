@@ -1,6 +1,8 @@
-import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, addBackup, planMerge, hasLogs, hasRoutine, defaultSlot } from '../store.js';
+import { S, app, save, exOf, exs, eq, dayOf, checkRoutine, backupData, checkBackup, restore, addBackup, planMerge, hasLogs, hasRoutine, defaultSlot } from '../store.js';
 import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm, warmText, webLink, field, pick, toggle, dayTitle } from '../ui.js';
 import { choicesHtml } from './setup.js';
+import { offerRoutine } from './ai.js';
+import { checkFile } from '../draft.js';
 import { EQUIP_NAMES, dialOf, makeStack, stackParts } from '../equipment.js';
 import { plateFields, readPlates, stackFields, readStack, dialFields, readDial } from './gym.js';
 import { MUSCLES } from '../stats.js';
@@ -198,8 +200,8 @@ export const routineActions = {
     await save('routine'); app.render(); slotSheet(d.day, slot.id);
   },
   async 'load-routine'() {
-    const r = await readFile(checkRoutine);
-    if (r && await confirmSheet('Use this routine?', `${plural(r.days.length, 'day')}, starting ${r.block.start}.${hasRoutine() ? ' It replaces your current days. Your history and weights stay.' : ''}`, 'Use this routine')) { await applyRoutine(r); app.go('home'); toast('New routine ready.'); }
+    const found = await readFile((r) => ({ routine: checkRoutine(r), assumed: [], warnings: checkFile(r).warnings }));
+    if (found) await offerRoutine(found);
   },
   async backup() {
     const name = `carga-backup-${new Date().toISOString().slice(0, 10)}.json`;
