@@ -180,6 +180,7 @@ function mergeRoutine(next) {
 export async function applyRoutine(next) {
   S.routine = mergeRoutine(next);
   S.settings.alt = {};
+  delete S.settings.setup; // with a routine, the first setup is over
   S.adjust.halved = {};
   if (S.active) {
     // Ids repeat between routines: an open workout must not take another exercise's slot for its own.
@@ -224,6 +225,8 @@ export async function removeDay(id) {
   S.routine.days = S.routine.days.filter((d) => d.id !== id);
   await placeDay();
 }
+
+export async function endSetup() { delete S.settings.setup; await save('settings'); }
 
 /** A routine file can come from anyone, so it gets every check. */
 export function checkRoutine(r) {

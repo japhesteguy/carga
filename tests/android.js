@@ -17,6 +17,14 @@ export async function android() {
   await wait(300);
   check('says hello', sent[0]?.type, 'hello');
   check('no service worker', (await navigator.serviceWorker.getRegistrations()).length, 0);
+  const title = () => $('#main h1')?.textContent;
+  const back = async () => { fromAndroid({ type: 'back' }); await wait(150); };
+  await click('[data-act="setup-next"]', 150); await click('[data-act="setup-next"]', 150);
+  check('the setup advances', title(), 'Machines');
+  await back(); check('back in the setup goes one step back', title(), 'Bars and plates');
+  await back(); check('down to Welcome', title(), 'Welcome to Carga!');
+  check('without leaving', sent.some((m) => m.type === 'leave'), false);
+  await back(); check('and there it leaves', [sent.at(-1).type, title()], ['leave', 'Welcome to Carga!']);
   await useSample(); await load(); app.render();
 
   // Back up now

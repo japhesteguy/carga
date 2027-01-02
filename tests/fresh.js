@@ -10,6 +10,17 @@ const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => document.querySelector(s);
 const click = async (s, ms) => { const el = $(s); if (!el) throw new Error(`Not on screen: ${s}`); el.click(); await wait(ms); };
 const go = async (h) => { location.hash = h; await wait(120); };
+/** The next file picker gets this text, or is cancelled. */
+function pickFile(content) {
+  HTMLInputElement.prototype.click = function () {
+    delete HTMLInputElement.prototype.click;
+    if (content == null) { this.oncancel(); return; }
+    const files = new DataTransfer();
+    files.items.add(new File([content], 'x.json'));
+    this.files = files.files;
+    this.onchange();
+  };
+}
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
 export async function fresh() {
@@ -20,6 +31,7 @@ export async function fresh() {
   const noSetup = async () => { delete S.settings.setup; await save('settings'); };
 
   // Nothing saved
+  check('a new phone opens on Welcome, without tabs', [location.hash, $('#main h1')?.textContent, $('#tabs').hidden], ['#setup/welcome', 'Welcome to Carga!', true]);
   check('a new phone has no routine, and starts the setup', [hasRoutine(), S.settings.setup, S.settings.equipment], [false, 'welcome', DEFAULT_EQUIPMENT]);
   check('the language of the phone is saved', (await getKV('settings')).lang, navigator.language.startsWith('es') ? 'es' : 'en');
 
@@ -157,5 +169,61 @@ export async function fresh() {
 
   await editDay(S.routine.days[0].id); await click('#remove-day'); await click('#yes', 150); await go('home');
   check('without days, Home asks for a routine again', [text().includes('Add your routine'), text().includes('Past workouts')], [true, true]);
+
+  // The setup
+  const restart = async () => { await newPhone(); window.history.replaceState(null, '', '#'); app.render(); await wait(120); };
+  const reopen = async () => { S.settings = null; await load(); window.history.replaceState(null, '', '#'); app.render(); await wait(120); };
+  const title = () => $('#main h1')?.textContent;
+  const next = () => click('#setup .primary', 150);
+  const set = (name, value) => { $(`#setup [name="${name}"]`).value = value; };
+  const disk = async () => (await getKV('settings'));
+
+  await restart();
+  await click('[data-act="setup-next"]', 150); check('1 of 3', [title(), text().includes('1 of 3'), $('#setup [name="smallestPlate"]').value], ['Bars and plates', true, '1.25']);
+  await click('[data-act="setup-next"]', 150); check('2 of 3', [title(), text().includes('2 of 3'), $('#setup [name="stackFirst"]').value, $('#dial-values').hidden], ['Machines', true, '5', true]);
+  await click('[data-act="setup-next"]', 150); check('3 of 3', [title(), text().includes('3 of 3'), document.querySelectorAll('.choices button').length], ['Add your routine', true, 3]);
+  await click('[data-act="setup-next"]', 150);
+  check('skipping everything ends on a Home that works', [location.hash, text().includes('Add your routine'), $('#tabs').hidden, 'setup' in await disk(), S.settings.equipment], ['#home', true, false, false, DEFAULT_EQUIPMENT]);
+  await go('setup/bars'); check('the setup is over for good', location.hash, '#home');
+
+  await restart(); await click('[data-act="setup-next"]', 150);
+  set('barWeight', 'x'); await next(); check('a letter is refused', [$('#toast').textContent, title()], ['Check the numbers.', 'Bars and plates']);
+  set('barWeight', '15'); set('ezWeight', '7,5'); set('dumbbellMax', '50');
+  $('#setup .primary').click(); $('#setup .primary').click(); await wait(150);
+  check('two taps on Next are one step', title(), 'Machines');
+  check('the step before is saved', (({ barWeight, ezWeight, smallestPlate, dumbbellMax }) => [barWeight, ezWeight, smallestPlate, dumbbellMax])((await disk()).equipment), [15, 7.5, 1.25, 50]);
+  await reopen(); check('closing the app comes back to the same step', [title(), S.settings.equipment.barWeight], ['Machines', 15]);
+  for (const page of ['home', 'settings', 'routine', 'setup/routine', 'setup/x', 'train']) { await go(page); check(`#${page} waits until the setup ends`, title(), 'Machines'); }
+  await click('[data-act="back"]', 150); check('Back goes one step back, also after closing', [title(), $('#setup [name="barWeight"]').value], ['Bars and plates', '15']);
+  await next();
+  set('stackFirst', ''); await next(); check('half an answer is refused', title(), 'Machines');
+  set('stackFirst', '7'); set('stackStep', '7'); await click('#setup [name="dial"]');
+  check('the dial shows its values', [...document.querySelectorAll('[name="dialValue"]')].map((x) => x.value), ['1.1', '2.3', '3.4']);
+  await click('#dial-values > div:nth-of-type(2) button'); await click('[data-act="dial-add"]'); document.querySelectorAll('[name="dialValue"]')[2].value = '5';
+  await next();
+  const gym = (await disk()).equipment;
+  check('machines and cables get the same plates', [gym.machineStack.slice(0, 3), gym.cableStack.slice(0, 3), gym.dial], [[7, 14, 21], [7, 14, 21], [1.1, 3.4, 5]]);
+  await click('[data-act="back"]', 150); check('what you wrote is there', [$('#setup [name="stackFirst"]').value, $('#setup [name="dial"]').checked], ['7', true]);
+  await click('#setup [name="dial"]'); await next(); check('no dial', (await disk()).equipment.dial, []);
+
+  await click('.choices [data-to="days"]', 150); check('choosing days has no tabs either', [location.hash, $('#tabs').hidden], ['#days', true]);
+  await click('[data-act="back"]', 150); check('and goes back to step 3', title(), 'Add your routine');
+  await click('.choices [data-to="days"]', 150); await click('.weekdays [data-day="1"]'); await click('[data-act="create-days"]', 200);
+  check('creating days ends the setup', [location.hash, $('#tabs').hidden, 'setup' in await disk()], ['#routine', false, false]);
+
+  // Files, from step 3 and from Welcome
+  const routineFile = copy(full.routine); routineFile.version = 20261221;
+  await restart(); S.settings.setup = 'routine'; await save('settings'); await reopen();
+  check('the address follows the step', location.hash, '#setup/routine');
+  pickFile('{"days":[]}'); await click('[data-act="load-routine"]', 150); check('a broken routine changes nothing', [title(), hasRoutine()], ['Add your routine', false]);
+  pickFile(JSON.stringify(routineFile)); await click('[data-act="load-routine"]', 150); await click('#sheet .btn.primary', 250);
+  check('a good one ends the setup on Home', [location.hash, S.routine.days.length, 'setup' in await disk(), !!$('.day-card')], ['#home', 5, false, true]);
+
+  await restart();
+  for (const bad of [null, 'x', '{}']) { pickFile(bad); await click('[data-act="restore"]', 150); check(`a backup that is ${bad ?? 'cancelled'} stays on Welcome`, [title(), S.settings.setup], ['Welcome to Carga!', 'welcome']); }
+  pickFile(JSON.stringify(full)); await click('[data-act="restore"]', 150); await click('#yes', 300);
+  check('a good backup ends the setup', [location.hash, S.routine.days.length, 'setup' in await disk()], ['#home', 5, false]);
+  await useSample(); await reopen(); check('a phone from before never sees it', [location.hash === '#home' || location.hash === '', !!$('.day-card')], [true, true]);
+  await go('settings'); check('Settings has the three ways too', document.querySelectorAll('.choices button').length, 3);
   return out;
 }

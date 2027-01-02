@@ -7,6 +7,7 @@ import { progress, records, exercise, progressActions, progressChanges, progress
 import { routine, plan, settings, afterSettings, copiesText, routineActions, routineChanges } from './views/routine.js';
 import { gymActions, gymChanges } from './views/gym.js';
 import { days, daysActions } from './views/days.js';
+import { setup, afterSetup, setupDetour, setupBack, setupActions } from './views/setup.js';
 import { tick, keepAwake } from './timer.js';
 import { isAndroid, send, on, copies } from './native.js';
 
@@ -26,6 +27,7 @@ const ROUTES = {
   routine: { view: routine, tab: 'routine' },
   plan: { view: plan, tab: 'routine' },
   days: { view: days, tab: 'routine' },
+  setup: { view: setup, after: afterSetup },
   settings: { view: settings, after: afterSettings, tab: 'routine' },
 };
 
@@ -38,7 +40,9 @@ let shownDate = null;
 const scrolls = {};
 
 function render() {
-  const { name, arg } = parse();
+  let { name, arg } = parse();
+  const detour = setupDetour(name, arg);
+  if (detour) { window.history.replaceState(null, '', `#${detour}`); ({ name, arg } = parse()); }
   const r = ROUTES[name];
   const hash = location.hash;
   const moved = hash !== shownHash;
@@ -55,7 +59,7 @@ function render() {
   keepDemo(gif);
   const now = main.querySelector('.train-main');
   if (now && now.dataset.key === sets?.dataset.key) now.scrollTop = setsY;
-  tabs.hidden = !r.tab;
+  tabs.hidden = !r.tab || !!S.settings.setup;
   tabs.innerHTML = TABS.map(([id, label]) => `<a href="#${id}" class="${r.tab === id ? 'on' : ''}" ${r.tab === id ? 'aria-current="page"' : ''}>${icon(id)}<span>${label}</span></a>`).join('')
     + (S.active && r.tab ? `<a href="#train" class="open-workout"><b>${esc(S.active.name)}</b><span>Workout open, tap to resume</span></a>` : '');
   r.after?.();
@@ -90,9 +94,9 @@ on('copied', ({ ok, at }) => {
 });
 
 const actions = {
-  ...homeActions, ...trainActions, ...historyActions, ...progressActions, ...routineActions, ...gymActions, ...daysActions,
+  ...homeActions, ...trainActions, ...historyActions, ...progressActions, ...routineActions, ...gymActions, ...daysActions, ...setupActions,
   go: (d) => { closeSheet(); app.go(d.to); },
-  back: () => { if (window.history.length > 1) window.history.back(); else app.go(ROUTES[parse().name].tab ?? 'home'); },
+  back: () => { if (S.settings.setup) setupBack(parse().name); else if (window.history.length > 1) window.history.back(); else app.go(ROUTES[parse().name].tab ?? 'home'); },
   'close-sheet': closeSheet,
   gif: (d) => gifSheet(d.id),
   'reload-gif': () => loadDemo(),
@@ -113,7 +117,7 @@ document.addEventListener('visibilitychange', () => { if (S.routine && document.
 
 on('back', () => {
   if (document.getElementById('sheet').open) closeSheet();
-  else if (parse().name === 'home') send('leave');
+  else if (S.settings.setup) { if (!setupBack(parse().name)) send('leave'); } else if (parse().name === 'home') send('leave');
   else actions.back();
 });
 

@@ -125,7 +125,7 @@ export function settings() {
     <button class="btn">Save equipment</button></form>
   <h2>Workout</h2><div class="card pad fields">${toggle('Sound when rest ends', 'sound', S.settings.sound).replace('<input', '<input data-change="sound"')}
     ${hasRoutine() ? `<label><span>Block starts on</span><input type="date" data-change="block-start" value="${esc(S.routine.block.start)}"></label>` : ''}</div>
-  <h2>New routine</h2><div class="card pad"><p>Load a routine file. Exercises that stay keep their history and weights.</p><button class="btn" data-act="load-routine">Load routine file</button></div>
+  <h2>New routine</h2><p class="muted small lead">Exercises that stay keep their history and weights.</p>${choicesHtml()}
   <p class="muted small credit">${plural(S.workouts.length, 'workout')} on this phone. Some exercise names are adapted from ${webLink('wger', 'https://wger.de')}, ${webLink('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0')}.${isAndroid ? '' : ` GIFs come from ${webLink('AscendAPI (ExerciseDB)', 'https://ascendapi.com')} over the internet, when an exercise is on screen.`}</p>`;
 }
 
@@ -199,7 +199,7 @@ export const routineActions = {
   },
   async 'load-routine'() {
     const r = await readFile(checkRoutine);
-    if (r && await confirmSheet('Use this routine?', `${plural(r.days.length, 'day')}, starting ${r.block.start}.${hasRoutine() ? ' It replaces your current days. Your history and weights stay.' : ''}`, 'Use this routine')) { await applyRoutine(r); app.go('routine'); toast('New routine ready.'); }
+    if (r && await confirmSheet('Use this routine?', `${plural(r.days.length, 'day')}, starting ${r.block.start}.${hasRoutine() ? ' It replaces your current days. Your history and weights stay.' : ''}`, 'Use this routine')) { await applyRoutine(r); app.go('home'); toast('New routine ready.'); }
   },
   async backup() {
     const name = `carga-backup-${new Date().toISOString().slice(0, 10)}.json`;
