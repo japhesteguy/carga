@@ -83,6 +83,63 @@ export async function flow() {
   await click('#sheet [data-act="skip"]');
   check('skip it', S.active.entries[1].skipped);
 
+  // Off the plan, for today only: fewer sets, more sets, an exercise less
+  const plan = JSON.stringify(S.routine);
+  S.active = null; await startWorkout('d1'); await go('home'); await go('train');
+  const now0 = () => S.active.entries[0];
+  const setRows = () => document.querySelectorAll('.set:not(.warm)').length;
+  await click('[data-act="skip-warm"]');
+  await click('[data-act="less-set"]');
+  check('one set less', [setRows(), $('.presc').textContent.startsWith('3 sets'), now0().planned], [3, true, 4]);
+  await click('[data-act="extra-set"]'); await click('[data-act="extra-set"]');
+  check('and more, before finishing', [setRows(), $('.presc').textContent.startsWith('5 sets')], [5, true]);
+  for (let i = 0; i < 4; i++) await click('[data-act="less-set"]');
+  check('the last one stays', [setRows(), !!$('[data-act="less-set"]')], [1, false]);
+  await click('.rpe [data-rpe="8"]');
+  check('the exercise is done with fewer sets', [!!$('.done-box'), !!$('[data-act="less-set"]')], [true, false]);
+  await click('.done-box [data-act="extra-set"]'); await click('.rpe [data-rpe="8"]'); await click('.done-box [data-act="extra-set"]');
+  check('logged sets are never removed this way', (await click('[data-act="less-set"]'), now0().sets.length), 2);
+
+  const ids = () => S.active.entries.map((e) => e.exId), all = ids();
+  await click('[data-act="exercise-list"]'); await click('#sheet [data-act="remove-exercise"][data-i="2"]');
+  check('remove an exercise', [ids(), S.active.cur, $('#sheet').open, document.querySelectorAll('#sheet .row').length], [all.filter((_, i) => i !== 2), 0, true, all.length - 1]);
+  check('it is on disk', (await getKV('active')).entries.length, all.length - 1);
+  await click('#toast button');
+  check('Undo brings it back', [ids(), document.querySelectorAll('#sheet .row').length], [all, all.length]);
+  await click('#sheet [data-act="remove-exercise"][data-i="0"]');
+  check('with sets logged it asks', [$('#sheet h2').textContent, $('#sheet p').textContent], [`Remove ${exOf(all[0]).name}?`, 'The 2 sets you logged will be deleted. This cannot be undone.']);
+  await click('#sheet .btn[data-act="close-sheet"]');
+  check('Cancel keeps it', [ids(), now0().sets.length], [all, 2]);
+  await click('#sheet [data-act="jump"][data-i="3"]'); await click('[data-act="exercise-list"]');
+  await click('#sheet [data-act="remove-exercise"][data-i="0"]'); await click('#yes');
+  check('removing one before keeps your place', [ids(), S.active.entries[S.active.cur].exId], [all.slice(1), all[3]]);
+  await click('#sheet [data-act="jump"][data-i="' + (all.length - 2) + '"]'); await click('[data-act="exercise-list"]');
+  await click(`#sheet [data-act="remove-exercise"][data-i="${all.length - 2}"]`);
+  check('removing the last one shows the one before', [S.active.cur, $('#main h1').textContent], [all.length - 3, exOf(all.at(-2)).name]);
+  while (S.active.entries.length > 1) await click('#sheet [data-act="remove-exercise"][data-i="0"]', 10);
+  check('one exercise always stays', $('#sheet [data-act="remove-exercise"]').disabled);
+  await click('#sheet [data-act="close-sheet"]');
+  S.active.entries[0].skipped = true; app.render();
+  await click('.done-box [data-act="add-exercise"]'); await click('#ex-list [data-id="peck-deck"]');
+  check('add one when everything is done', ids(), [all.at(-2), 'peck-deck']);
+  check('the routine is the same', JSON.stringify({ ...S.routine, exercises: 0 }) === JSON.stringify({ ...JSON.parse(plan), exercises: 0 }));
+
+  // An extra set done tired: in the history, but not against the next weight
+  S.active = null; await startWorkout('d1');
+  const own1 = slotOf('d1-1'), goal1 = now0().target, hist = S.workouts;
+  now0().sets = goal1.reps.map((reps) => ({ w: goal1.w, reps, rpe: 8, t: Date.now() }));
+  S.workouts = [...hist, { ...S.active, entries: [JSON.parse(JSON.stringify(now0()))] }];
+  const fair = target(own1, own1.ex, 'full'); S.workouts = hist;
+  await go('home'); await go('train');
+  for (let i = 0; i < 4; i++) { await click('[data-act="extra-set"]'); now0().draft.reps = 1; await click('.rpe [data-rpe="10"]'); }
+  await click('.pill[data-act="finish"]'); await click('#yes', 200);
+  const tired = S.workouts.at(-1);
+  const real = target(own1, own1.ex, 'full');
+  check('extra sets are kept', [tired.entries[0].sets.length, tired.entries[0].planned], [8, 4]);
+  check('and never lower the next weight', [real.w, real.reps, real.change], [fair.w, fair.reps, fair.change]);
+  await click('[data-act="go"][data-to="home"]'); await go(`log/${tired.id}`);
+  await click('[data-act="delete-workout"]'); await click('#yes', 150);
+
   // Warm-up sets: yellow W, one tap, corrected, skipped, added
   S.active = null;
   await startWorkout('d1'); await go('home'); await go('train');

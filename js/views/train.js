@@ -9,6 +9,7 @@ let editing = null; // logged set being corrected: { i, warm }
 const LEFT = { 6: '4 left', 7: '3 left', 8: '2 left', 9: '1 left', 10: 'none left' };
 
 const cur = () => S.active.entries[S.active.cur];
+/** extra: sets added today, or taken away when it is below zero. The routine doesn't change. */
 const total = (e) => Math.max(e.planned + (e.extra ?? 0), e.sets.length);
 const isDone = (e) => e.skipped || e.sets.length >= total(e);
 const setIndex = (e) => editing?.i ?? e.sets.length;
@@ -56,7 +57,7 @@ function controls(e, ex) {
     return `<div class="done-box">${pending >= 0
       ? `<button class="btn primary" data-act="jump" data-i="${pending}">Next: ${esc(exOf(S.active.entries[pending].exId).name)}</button>`
       : '<button class="btn primary" data-act="finish">Finish workout</button>'}
-      ${e.skipped ? '<button class="btn" data-act="unskip">Do it after all</button>' : `<button class="btn" data-act="extra-set">Add a set</button>`}</div>`;
+      ${e.skipped ? '<button class="btn" data-act="unskip">Do it after all</button>' : `<button class="btn" data-act="extra-set">Add a set</button>`}${pending < 0 ? '<button class="btn" data-act="add-exercise">Add an exercise</button>' : ''}</div>`;
   }
   const d = e.draft;
   const weight = loaded(e) ? `<div class="stepper"><button data-act="weight" data-d="-1" aria-label="Less weight">${icon('minus')}</button>
@@ -103,11 +104,12 @@ export function train() {
   <div class="train-main" data-key="${a.cur} ${esc(e.exId)}">
     ${demo(ex.id)}
     <div class="name"><h1>${esc(ex.name)}</h1><button class="round small" data-act="swap" aria-label="Swap exercise">${icon('swap')}</button></div>
-    <p class="presc">${plural(e.planned, 'set')}, ${rangeText({ ...e, uni: ex.uni })}${e.caps ? `, ${rpeText(e.caps)}` : ''}${e.optional ? ' (optional)' : ''}</p>
+    <p class="presc">${plural(total(e), 'set')}, ${rangeText({ ...e, uni: ex.uni })}${e.caps ? `, ${rpeText(e.caps)}` : ''}${e.optional ? ' (optional)' : ''}</p>
     ${e.reason ? `<p class="reason ${e.change}">${['up', 'down'].includes(e.change) ? changeMark(e.change) : ''}${esc(e.reason)}</p>` : ''}
     ${stall ? `<button class="notice" data-act="stall"><b>No progress in ${plural(stall.sessions, 'session')}</b><span>See what to check.</span></button>` : ''}
     ${first ? '<button class="notice" data-act="warmup"><b>Warm-up</b><span>Do this before the first set.</span></button>' : ''}
     <div class="sets-wrap">${rows(e, ex)}${ex.equip === 'cable' ? stackDrawing(ex, e.draft.w) : ''}</div>
+    ${editing == null && !isDone(e) ? `<div class="two">${total(e) > Math.max(1, e.sets.length) ? '<button class="link" data-act="less-set">Remove a set</button>' : '<span></span>'}<button class="link" data-act="extra-set">Add a set</button></div>` : ''}
     ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}
     ${e.kind === 'load' && !e.sets.length && !e.skipped && !warmLeft(e) && (e.warm?.length ?? 0) < 4 ? '<button class="link" data-act="add-warm">Add a warm-up set</button>' : ''}
     ${e.optional && !e.sets.length && !e.skipped ? '<button class="link" data-act="skip">Skip this one today</button>' : ''}
@@ -118,8 +120,9 @@ export function train() {
 
 function listSheet() {
   const a = S.active;
-  openSheet(`${sheetHead('This workout')}<div class="list">${a.entries.map((e, i) => `<div class="row${i === a.cur ? ' cur' : ''}"><button class="grow" data-act="jump" data-i="${i}"><b>${esc(exOf(e.exId).name)}</b><small>${e.skipped ? 'Skipped' : `${e.sets.length} of ${total(e)} sets`}</small></button>
-    <button class="round small" data-act="move" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('up2')}</button><button class="round small" data-act="move" data-i="${i}" data-d="1" aria-label="Move down" ${i < a.entries.length - 1 ? '' : 'disabled'}>${icon('down2')}</button></div>`).join('')}</div>
+  openSheet(`${sheetHead('This workout')}<div class="list today">${a.entries.map((e, i) => `<div class="row${i === a.cur ? ' cur' : ''}"><button class="grow" data-act="jump" data-i="${i}"><b>${esc(exOf(e.exId).name)}</b><small>${e.skipped ? 'Skipped' : `${e.sets.length} of ${total(e)} sets`}</small></button>
+    <button class="round small" data-act="move" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('up2')}</button><button class="round small" data-act="move" data-i="${i}" data-d="1" aria-label="Move down" ${i < a.entries.length - 1 ? '' : 'disabled'}>${icon('down2')}</button>
+    <button class="round small" data-act="remove-exercise" data-i="${i}" aria-label="Remove ${esc(exOf(e.exId).name)}" ${a.entries.length > 1 ? '' : 'disabled'}>${icon('trash')}</button></div>`).join('')}</div>
     <button class="btn primary" data-act="finish">Finish workout now</button><button class="btn" data-act="add-exercise">Add an exercise</button><button class="btn" data-act="${cur().skipped ? 'unskip' : 'skip'}">${cur().skipped ? 'Do' : 'Skip'} ${esc(exOf(cur().exId).name)}</button><button class="btn danger" data-act="discard">Discard workout</button>`);
 }
 
@@ -208,6 +211,19 @@ export const trainActions = {
     refresh();
   },
   'extra-set'() { const e = cur(); e.extra = total(e) - e.planned + 1; e.draft.reps ||= e.sets[e.sets.length - 1]?.reps; refresh(); },
+  'less-set'() { const e = cur(); if (total(e) > Math.max(1, e.sets.length)) { e.extra = total(e) - e.planned - 1; refresh(); } },
+  async 'remove-exercise'(d) {
+    const a = S.active, i = +d.i, e = a.entries[i], n = logged(e), on = a.cur;
+    if (a.entries.length < 2) return;
+    const name = exOf(e.exId).name;
+    if (n && !(await confirmSheet(`Remove ${name}?`, `${n === 1 ? 'The set' : `The ${n} sets`} you logged will be deleted. This cannot be undone.`, 'Remove exercise', true))) { listSheet(); return; }
+    editing = null;
+    a.entries.splice(i, 1);
+    a.cur = Math.min(on > i ? on - 1 : on, a.entries.length - 1);
+    refresh(); listSheet();
+    const undo = () => { if (S.active !== a) return; const open = cur(); a.entries.splice(i, 0, e); a.cur = on === i ? i : a.entries.indexOf(open); editing = null; refresh(); listSheet(); };
+    toast(`${name} removed for today.`, n ? {} : { action: 'Undo', onAction: undo, ms: 6000 });
+  },
   jump: (d) => show(+d.i),
   skip() { cur().skipped = true; const n = S.active.entries.findIndex((x, i) => i > S.active.cur && !isDone(x)); show(n < 0 ? S.active.cur : n); },
   unskip() { cur().skipped = false; closeSheet(); refresh(); },

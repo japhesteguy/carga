@@ -122,7 +122,7 @@ export async function startWorkout(dayId) {
 /** Moves the active workout to history. Returns it, or null when nothing was logged. */
 export async function finishActive() {
   const a = S.active;
-  const entries = a.entries.filter((e) => e.sets.length).map(({ draft, skipped, extra, warmPlan, warm, workW, ...e }) => (warm?.length ? { ...e, warm } : e));
+  const entries = a.entries.filter((e) => e.sets.length).map(({ draft, skipped, extra, warmPlan, warm, workW, ...e }) => ({ ...e, ...(warm?.length && { warm }), ...(extra > 0 && { extra }) }));
   if (!entries.length) { S.active = null; await save('active'); return null; }
   const lastSet = Math.max(...entries.flatMap((e) => e.sets.map((s) => s.t)));
   const now = Date.now();

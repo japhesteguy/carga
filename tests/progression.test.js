@@ -15,7 +15,7 @@ function log(id, slot, list) {
     entries: [{
       exId: id, lo: o.lo ?? slot.lo, hi: o.hi ?? slot.hi, planned: o.planned ?? slot.sets,
       caps: prescribe({ ...slot, kind: EX[id].kind }, 'full').caps, counts: o.counts ?? true,
-      sets: reps.map((r, j) => ({ w: Array.isArray(w) ? w[j] : w, reps: r, rpe: Array.isArray(rpe) ? rpe[j] : rpe })),
+      ...(o.extra && { extra: o.extra }), sets: reps.map((r, j) => ({ w: Array.isArray(w) ? w[j] : w, reps: r, rpe: Array.isArray(rpe) ? rpe[j] : rpe })),
     }],
   }));
 }
@@ -60,6 +60,11 @@ test('missing RPE never raises the weight', () => {
   eq([after('press-plano-manc', 1, [s, s, s]).w, after('press-plano-manc', 1, [top, s, top]).change], [22.5, 'up']);
 });
 test('unfinished sets never raise the weight', () => eq(after('press-plano-manc', 1, [top, [22.5, [10, 10], 8]]).w, 22.5));
+test('sets added on the day, lighter or tired, never change the next weight', () => {
+  const more = [[22.5, 22.5, 22.5, 22.5, 10, 10, 10], [10, 10, 10, 10, 3, 2, 1], 8, { extra: 3 }];
+  eq(pick(after('press-plano-manc', 1, [top, more])), [25, '8 8 8 8', 'up']);
+});
+test('older workouts with more sets than planned count as before', () => eq(after('press-plano-manc', 1, [[22.5, [10, 10, 10, 10, 3, 3, 3, 3], 8]]).change, 'down'));
 test('mixed weights never raise the weight', () => eq(after('press-plano-manc', 1, [top, [[25, 22.5, 22.5, 22.5], [10, 10, 10, 10], 8]]).w, 22.5));
 test('uses the weight you really lifted', () => eq(after('press-plano-manc', 1, [top, top, [27.5, [9, 8, 8, 8], 8]]).w, 27.5));
 test('last isolation set may reach RPE 10', () => {

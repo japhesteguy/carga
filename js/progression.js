@@ -175,8 +175,11 @@ export function trackSessions(workouts, exId, lo, hi) {
   return out.sort((a, b) => a.start - b.start);
 }
 
+/** Sets added on the day count as work done, not as a test of the weight. Workouts from before they were marked stay as they were. */
+const withoutExtra = (s) => (s.extra > 0 ? { ...s, sets: s.sets.slice(0, s.planned) } : s);
+
 export function replay(sessions, ex, eq) {
-  return sessions.filter((s) => s.counts !== false).reduce((st, s) => advance(st, s, ex, eq), START);
+  return sessions.filter((s) => s.counts !== false).reduce((st, s) => advance(st, ex.kind === 'max' ? s : withoutExtra(s), ex, eq), START);
 }
 
 export const oneRepMax = (w, reps) => (w > 0 && reps > 0 ? w * (1 + reps / 30) : 0);
@@ -238,7 +241,7 @@ function better(a, b) {
 /** No improvement over at least 3 sessions and 2 weeks. `since` skips a stall already dealt with. */
 export function findStall(sessions, ex, since = 0) {
   if (ex.kind === 'max' || ex.kind === 'time') return null;
-  const list = sessions.filter((s) => s.counts !== false && s.start > since);
+  const list = sessions.filter((s) => s.counts !== false && s.start > since).map(withoutExtra);
   if (list.length < 4) return null;
   let best = score(list[0]);
   let at = 0;
