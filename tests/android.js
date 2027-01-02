@@ -19,7 +19,7 @@ export async function android() {
   check('no service worker', (await navigator.serviceWorker.getRegistrations()).length, 0);
   const title = () => $('#main h1')?.textContent;
   const back = async () => { fromAndroid({ type: 'back' }); await wait(150); };
-  await click('[data-act="setup-next"]', 150); await click('[data-act="setup-next"]', 150);
+  await click('[data-act="setup-next"]', 450); await click('[data-act="setup-next"]', 450);
   check('the setup advances', title(), 'Machines');
   await back(); check('back in the setup goes one step back', title(), 'Bars and plates');
   await back(); check('down to Welcome', title(), 'Welcome to Carga!');

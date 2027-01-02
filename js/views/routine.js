@@ -155,7 +155,7 @@ function restoreSheet(b) {
   const from = `The backup from ${b.date.slice(0, 10)} has ${plural(b.workouts.length, 'workout')}.`;
   if (!hasLogs()) return confirmSheet('Restore this backup?', `${from} This phone has none.`, 'Restore backup').then((ok) => (ok ? 'replace' : null));
   const { added, newRoutine } = planMerge(b);
-  const what = `Adding keeps what you logged here and brings ${added.length ? plural(added.length, 'missing workout') : 'no new workouts'}${newRoutine ? ', plus its newer routine' : ''}.`;
+  const what = `Adding keeps what you logged here and brings ${added.length ? plural(added.length, 'missing workout') : 'no new workouts'}${newRoutine ? ', plus its newer routine.' : `.${hasRoutine() && b.routine.days.length ? ' Your routine here stays.' : ''}`}`;
   return new Promise((resolve) => {
     let out = null;
     openSheet(`${sheetHead('Restore this backup?', `${from} ${what}`)}<button class="btn primary" id="add-backup">Add to this phone</button><button class="btn danger" id="replace-all">Replace everything</button><button class="btn" data-act="close-sheet">Cancel</button>`, { closed: () => resolve(out) });

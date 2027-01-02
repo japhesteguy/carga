@@ -11,7 +11,8 @@ const DEFAULT_DAYS = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 
 const ONE_NUMBER = { 8: 6, 10: 8, 12: 10, 15: 12, 20: 15 }; // a single rep count -> bottom of its range
 const EXERCISE_KEYS = ['name', 'equip', 'kind', 'primary', 'secondary', 'compound', 'uni', 'mult', 'dial', 'cableShuffled', 'stack'];
 const MAX_TEXT = 200000;
-export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** "constructor" already means something in every JavaScript object. */
+export const ID = /^(?!constructor$)[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
@@ -58,16 +59,20 @@ function takeObject(s, i) {
 export function readAnswer(text) {
   if (text.length > MAX_TEXT) throw new Error('This text is too long to be a routine.');
   const found = [];
-  let broken = false;
+  let broken = false, newestBroken = false;
   for (let i = text.indexOf('{'); i >= 0; i = text.indexOf('{', i)) {
     if (!/^\{\s*["“”„}]/.test(text.slice(i, i + 200))) { i++; continue; } // a brace in the words around it
     const part = takeObject(text, i);
     if (!part) throw new Error('The answer looks cut off. Ask the chat to write the whole block again.');
-    try { found.push(JSON.parse(part.text)); } catch { broken = true; }
+    try {
+      const x = JSON.parse(part.text);
+      found.push(x);
+      if (has(x, 'days')) newestBroken = false;
+    } catch { broken = true; newestBroken ||= /"days"/.test(part.text); }
     i = part.end;
   }
   const best = found.findLast((x) => has(x, 'days')) ?? (broken ? null : found.at(-1));
-  if (best) return best;
+  if (best && !newestBroken) return best; // never an older routine in silence
   throw new Error(broken ? 'The block has a writing mistake. Ask the chat to write the whole block again.'
     : 'There is no routine in this text. Copy the whole answer, including the block at the end.');
 }

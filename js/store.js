@@ -1,6 +1,6 @@
 // App state in memory, mirrored to IndexedDB after every change.
 import * as db from './db.js';
-import { DEFAULT_EQUIPMENT, upgradeGym } from './equipment.js';
+import { DEFAULT_EQUIPMENT, upgradeGym, floorTo } from './equipment.js';
 import { blockWeek, blockStart, nextTarget, warmSets, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
 import { muscleSets } from './stats.js';
 import { checkFile, ID, dayText, dayNumber, nextWeekday } from './draft.js';
@@ -176,19 +176,40 @@ function mergeRoutine(next) {
   return withIds({ ...copy(next), exercises: merged });
 }
 
-/** Switches to a new routine. Exercises keep their ids, so history and weights carry over. */
+/** The open workout under another routine. Ids repeat between routines, so it must not take another exercise's slot for its own. */
+function detached(active, routine) {
+  const slots = routine.days.flatMap((d) => d.slots);
+  const mine = (e) => { const s = slots.find((x) => x.id === e.slotId); return s && (s.ex === e.exId || s.alts?.includes(e.exId)); };
+  return { ...active, dayId: active.entries.some(mine) ? active.dayId : 'old', entries: active.entries.map((e, i) => (mine(e) ? e : { ...e, slotId: `old-${i}` })) };
+}
+
+/** A copy whose starting weights exist in this gym, and how many had to change. */
+export function fitStarts(next) {
+  const routine = copy(next), { exercises } = mergeRoutine(next);
+  let changed = 0;
+  for (const s of routine.days.flatMap((d) => d.slots)) {
+    if (!s.start) continue;
+    const w = floorTo(exercises[s.ex], s.start.w, eq());
+    if (Math.abs(w - s.start.w) > 0.05) changed++;
+    s.start.w = w;
+  }
+  return { routine, changed };
+}
+
+/** Switches to a new routine. Exercises keep their ids, so history and weights carry over. False if the phone couldn't save it: then nothing changes. */
 export async function applyRoutine(next) {
   S.routine = mergeRoutine(next);
   S.settings.alt = {};
   delete S.settings.setup; // with a routine, the first setup is over
   S.adjust.halved = {};
   if (S.active) {
-    // Ids repeat between routines: an open workout must not take another exercise's slot for its own.
-    const mine = S.active.entries.filter((e) => { const s = slotOf(e.slotId); return s && (s.ex === e.exId || s.alts?.includes(e.exId)); });
-    S.active.entries.forEach((e, i) => { if (!mine.includes(e)) e.slotId = `old-${i}`; });
-    if (!mine.length) S.active.dayId = 'old';
+    S.active = detached(S.active, S.routine);
   }
-  await Promise.all([save('routine'), save('settings'), save('adjust'), ...(S.active ? [save('active')] : [])]);
+  const { routine, settings, adjust, active } = S;
+  const kv = { routine, settings, adjust, ...(active && { active }) };
+  try { await db.addAll({ kv: copy(kv), workouts: [] }); } catch (e) { console.error(e); await load(); app.saveFailed(); return false; }
+  for (const what of Object.keys(kv)) app.saved(what);
+  return true;
 }
 
 // Days of a routine made here
@@ -250,6 +271,9 @@ export function backupData() {
 export function checkBackup(b) {
   if (b?.app !== 'carga' || b.format !== 1 || !Array.isArray(b.workouts)) throw new Error('This is not a backup from this app.');
   checkSavedRoutine(b.routine);
+  const gym = b.settings?.equipment ?? {};
+  const okList = (list) => list === undefined || (Array.isArray(list) && list.every(Number.isFinite));
+  if (!okList(typeof gym.dial === 'boolean' ? [] : gym.dial) || ['machineStack', 'cableStack', 'cableLabels'].some((k) => !okList(gym[k]) || gym[k]?.length === 0)) throw new Error('The backup file is damaged.');
   const okSet = (s) => typeof s.reps === 'number' && (s.w == null || typeof s.w === 'number') && (s.rpe == null || typeof s.rpe === 'number');
   if (!b.workouts.every((w) => typeof w.id === 'number' && typeof w.start === 'number' && Array.isArray(w.entries) && w.entries.every((e) => Array.isArray(e.sets) && e.sets.every(okSet)
     && (e.warm === undefined || (Array.isArray(e.warm) && e.warm.every(okSet)))))) {
@@ -284,7 +308,10 @@ export async function addBackup(b) {
     kv.routine = copy(mergeRoutine(b.routine));
     kv.settings.alt = {};
     kv.adjust = copy({ ...S.adjust, halved: {} });
-    if (S.active && !setsIn(S.active)) kv.active = null; // opened with the old targets, nothing logged
+    if (S.active) kv.active = setsIn(S.active) ? copy(detached(S.active, kv.routine)) : null; // opened with the old targets, nothing logged
+  } else {
+    // The routine here stays, but the workouts that arrive need the exercises it doesn't have.
+    kv.routine = copy({ ...S.routine, exercises: { ...b.routine.exercises, ...S.routine.exercises } });
   }
   await db.addAll({ kv, workouts: copy(added) });
   await load();

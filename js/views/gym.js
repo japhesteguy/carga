@@ -1,5 +1,5 @@
 // The questions about the gym's weights, shared by Settings, the setup and the exercise sheet.
-import { icon, field, pick, toggle, parseNum } from '../ui.js';
+import { esc, icon, field, pick, toggle, parseNum } from '../ui.js';
 import { OLD_GYM } from '../equipment.js';
 
 const DECIMAL = 'inputmode="decimal"';
@@ -27,7 +27,7 @@ export function readStack(f, name) {
   return between(first, 0.5, 100) && between(step, 0.5, 50) ? { first: two(first), step: two(step) } : undefined;
 }
 
-const dialRow = (v) => `<div><input name="dialValue" autocomplete="off" value="${v}" ${DECIMAL} aria-label="What the dial adds, in kg"><button type="button" class="round small" data-act="dial-remove" aria-label="Remove this value">${icon('close')}</button></div>`;
+const dialRow = (v) => `<div><input name="dialValue" autocomplete="off" value="${esc(v)}" ${DECIMAL} aria-label="What the dial adds, in kg"><button type="button" class="round small" data-act="dial-remove" aria-label="Remove this value">${icon('close')}</button></div>`;
 export const dialFields = (dial) => `<div>${toggle('Small dial for extra weight', 'dial', dial.length > 0).replace('<input', '<input data-change="dial"')}
   <p class="muted">Only for weight machines: a knob that adds a little to the plates you choose.</p></div>
   <div class="dial-values" id="dial-values" ${dial.length ? '' : 'hidden'}><span class="muted">What it adds, in kg</span>${(dial.length ? dial : OLD_GYM.dial).map(dialRow).join('')}<button type="button" class="link" data-act="dial-add">Add a value</button></div>`;

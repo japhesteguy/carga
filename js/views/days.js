@@ -39,13 +39,13 @@ export const daysActions = {
   'create-days': once(async () => {
     if (!chosen.size) { toast('Choose at least one day.'); return; }
     if (hasRoutine() && !(await confirmSheet('Replace your routine?', `It has ${plural(S.routine.days.length, 'day')}. Your history and weights stay.`, 'Replace it', true))) return;
-    await applyRoutine(routineFromDays([...chosen]));
+    if (!(await applyRoutine(routineFromDays([...chosen])))) return;
     chosen.clear();
     app.go('routine');
   }),
-  async 'add-day'() {
+  'add-day': once(async () => {
     const used = S.routine.days.map((d) => d.weekday);
     app.go(`plan/${await addDay(WEEK.find((w) => !used.includes(w)) ?? 1)}`);
-  },
+  }),
   'edit-day': (d) => daySheet(d.day),
 };

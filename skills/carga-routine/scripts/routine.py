@@ -26,7 +26,7 @@ DEFAULT_DAYS = {1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4
 ONE_NUMBER = {8: 6, 10: 8, 12: 10, 15: 12, 20: 15}  # a single rep count -> bottom of its range, as the app does
 # Warm-up sets by how many there are: (percent of the working weight, reps), as the app does
 WARM_UPS = [[], [(50, 10)], [(50, 10), (70, 5)], [(40, 10), (60, 6), (80, 3)], [(40, 10), (55, 6), (70, 4), (85, 2)]]
-ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+ID = re.compile(r"(?!constructor$)[a-z0-9]+(-[a-z0-9]+)*")
 MAX_TYPED = 600  # the app's number box stops here
 
 

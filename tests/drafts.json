@@ -42,6 +42,7 @@
   {"name": "an unknown muscle", "draft": {"exercises": {"shrug": {"name": "Shrug", "equip": "dumbbell", "kind": "load", "primary": "traps", "secondary": [], "compound": false, "uni": false, "mult": 2}}, "days": [{"slots": [{"ex": "shrug", "sets": 3, "reps": "12"}]}]}, "where": "Exercise \"shrug\""},
   {"name": "an exercise nobody uses", "draft": {"exercises": {"bench-barbell": {"name": "Flat bench"}, "prensa": {"name": "Press"}}, "days": [{"slots": [{"ex": "bench-barbell", "sets": 3, "reps": "8-10"}]}]}, "where": "Exercise \"prensa\""},
   {"name": "an id with markup", "draft": {"exercises": {"x\"><img src=x>": {"name": "X", "equip": "dumbbell", "kind": "load", "primary": "chest", "secondary": [], "compound": false, "uni": false, "mult": 2}}, "days": [{"slots": [{"ex": "x\"><img src=x>", "sets": 3, "reps": "12"}]}]}, "where": "Exercise"},
+  {"name": "an id JavaScript already uses", "draft": {"exercises": {"constructor": {"name": "X", "equip": "dumbbell", "kind": "load", "primary": "chest", "secondary": [], "compound": false, "uni": false, "mult": 2}}, "days": [{"slots": [{"ex": "constructor", "sets": 3, "reps": "12"}]}]}, "where": "Exercise"},
   {"name": "30 February", "draft": {"start": "2027-02-30", "days": [{"slots": [{"ex": "bench-barbell", "sets": 3, "reps": "8-10"}]}]}, "where": "The start date"},
   {"name": "an unknown kind of week", "draft": {"phases": ["rest"], "days": [{"slots": [{"ex": "bench-barbell", "sets": 3, "reps": "8-10"}]}]}, "where": "The weeks"}
  ]

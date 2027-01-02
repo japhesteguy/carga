@@ -1,5 +1,5 @@
 // A routine from any AI chat: copy the instructions, paste the answer, look at it, use it.
-import { S, app, exs, hasRoutine, applyRoutine } from '../store.js';
+import { S, app, exs, hasRoutine, applyRoutine, fitStarts } from '../store.js';
 import { esc, plural, mmss, topBar, openSheet, closeSheet, sheetHead, toast, rangeText, rpeText, dayTitle, longDate, once } from '../ui.js';
 import { instructions, EXAMPLE } from '../instructions.js';
 import { readAnswer, buildRoutine, checkFile, DraftErrors } from '../draft.js';
@@ -71,10 +71,12 @@ export function previewSheet({ routine: r, assumed, warnings }) {
     document.getElementById('yes').onclick = () => { out = true; closeSheet(); };
   });
 }
-/** Shows it and, if they want it, starts using it. */
+/** Shows it and, if they want it, starts using it. Returns whether it is in use. */
 export async function offerRoutine(found) {
-  if (!(await previewSheet(found))) return false;
-  await applyRoutine(found.routine);
+  const { routine, changed } = fitStarts(found.routine);
+  const assumed = [...found.assumed, ...(changed ? [`Starting weights changed to ones your gym has, on ${plural(changed, 'exercise')}`] : [])];
+  if (!(await previewSheet({ ...found, routine, assumed }))) return false;
+  if (!(await applyRoutine(routine))) return false;
   app.go('home'); toast('New routine ready.');
   return true;
 }

@@ -2,6 +2,7 @@ import { test, eq, ok, throws } from './harness.js';
 import { readAnswer, buildRoutine, checkFile } from '../js/draft.js';
 import { checkRoutine, checkBackup } from '../js/store.js';
 import { instructions, EXAMPLE } from '../js/instructions.js';
+import { dialFields } from '../js/views/gym.js';
 
 const json = async (path) => (await fetch(path)).json();
 const [cases, library, real] = await Promise.all([json('drafts.json'), json('../data/exercises.json'), json('routine.json')]);
@@ -33,6 +34,8 @@ const noRoutine = 'There is no routine in this text. Copy the whole answer, incl
 test('explains an answer without a routine', () => { throws(() => readAnswer('Which days do you train?'), noRoutine); throws(() => readAnswer(''), noRoutine); });
 test('explains an answer that was cut', () => throws(() => readAnswer('```json\n{"days":[{'), 'The answer looks cut off. Ask the chat to write the whole block again.'));
 test('never falls back to an older block when the last one is cut', () => throws(() => readAnswer('{"days":[]} Better: {"days":[{"name":"A"'), 'The answer looks cut off. Ask the chat to write the whole block again.'));
+test('nor when it has a writing mistake', () => throws(() => readAnswer('{"days":[]} Better: {"days": [1 2]}'), 'The block has a writing mistake. Ask the chat to write the whole block again.'));
+test('but an older one with a mistake does no harm', () => eq(readAnswer('{"days": [1 2]} Better: {"days":[]} For {"w": 6 0} say so.'), { days: [] }));
 test('explains a block with a writing mistake', () => throws(() => readAnswer('{"days": [1 2]}'), 'The block has a writing mistake. Ask the chat to write the whole block again.'));
 test('refuses a huge text', () => throws(() => readAnswer('x'.repeat(200001)), 'This text is too long to be a routine.'));
 
@@ -67,10 +70,16 @@ test('a file gets the strict checks, a backup only the ids', () => {
   const backup = (routine) => ({ app: 'carga', format: 1, routine, workouts: [] });
   throws(() => checkRoutine(r), 'Day 1, exercise 1: the sets must be a whole number from 1 to 12.');
   ok(checkBackup(backup(r)));
-  for (const change of [(x) => { x.days[0].id = 'd1"><img>'; }, (x) => { x.days[0].slots[0].id = '<b>'; }, (x) => { x.exercises['<b>'] = x.exercises.plank; }]) {
+  for (const change of [(x) => { x.days[0].id = 'd1"><img>'; }, (x) => { x.days[0].slots[0].id = '<b>'; }, (x) => { x.exercises['<b>'] = x.exercises.plank; }, (x) => { x.exercises.constructor = x.exercises.plank; }]) {
     const bad = copy(real); change(bad);
     throws(() => checkBackup(backup(bad)), 'This is not a routine file.');
   }
+});
+test('the gym inside a backup is numbers only', () => {
+  const backup = (equipment) => ({ app: 'carga', format: 1, routine: real, workouts: [], settings: { equipment } });
+  for (const old of [undefined, { dial: true }, { dial: false, cableShuffled: true }, { dial: [1.1], machineStack: [5, 10] }]) ok(checkBackup(backup(old)));
+  for (const bad of [{ dial: ['"><img src=x>'] }, { dial: 'x' }, { machineStack: ['5'] }, { cableStack: {} }, { cableStack: [] }, { cableLabels: [null] }]) throws(() => checkBackup(backup(bad)), 'The backup file is damaged.');
+  ok(!dialFields(['"><b>']).includes('<b>'));
 });
 test('points out what is probably a mistake', () => {
   const warn = (slot, more = []) => buildRoutine({ days: [{ slots: [{ ex: 'bench-barbell', sets: 3, reps: '8-10', ...slot }, ...more] }] }, opts).warnings;

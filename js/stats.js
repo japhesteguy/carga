@@ -38,7 +38,7 @@ export function mapLevels(muscles) {
 
 /** Records in date order. The first session of an exercise sets the baseline and is not a record. */
 export function allRecords(workouts, exs) {
-  const best = {};
+  const best = Object.create(null);
   const out = [];
   for (const wk of [...workouts].sort((a, b) => a.start - b.start)) {
     for (const e of wk.entries) {

@@ -128,7 +128,7 @@ export function weightSheet(ex, w) {
       const rows = stackOf(ex, eq()).map((v) => {
         const p = cablePlate(ex, v, eq());
         const on = w != null && Math.abs(v - w) < 0.05;
-        return `<button class="plate ${on ? 'on' : ''}" data-w="${v}"><span class="pos">${p.position}</span><b>${fmt(v)} kg</b><span class="lab ${p.mismatch ? 'warn' : ''}">${p.mismatch ? `labelled ${fmt(p.label)}` : ''}</span></button>`;
+        return `<button class="plate ${on ? 'on' : ''}" data-w="${esc(v)}"><span class="pos">${p.position}</span><b>${fmt(v)} kg</b><span class="lab ${p.mismatch ? 'warn' : ''}">${p.mismatch ? `labelled ${fmt(p.label)}` : ''}</span></button>`;
       }).join('');
       openSheet(`${sheetHead('Where is the pin?', 'Plates from top to bottom, with the weight they really lift.')}<div class="plates">${rows}</div>`, { closed: () => resolve(out) });
       dlg().querySelectorAll('.plate').forEach((b) => { b.onclick = () => { out = +b.dataset.w; closeSheet(); }; });

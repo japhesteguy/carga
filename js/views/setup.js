@@ -39,13 +39,16 @@ const SAVE = {
 };
 
 const address = (step) => (step === 'ai' ? 'ai' : `setup/${step}`);
+let shownAt = -Infinity;
+/** False for a tap on a step already left, or on one that appeared under the finger in a double tap. */
+const ready = (step) => S.settings.setup === step && performance.now() - shownAt > 400;
 async function show(step) {
+  shownAt = performance.now();
   S.settings.setup = step;
   await save('settings');
   location.replace(`#${address(step)}`); // no trail of steps in the browser's history
 }
 async function next(step) {
-  if (S.settings.setup !== step) return; // a second tap on a step already left
   if (step === 'routine') { await endSetup(); location.replace('#home'); } else await show(STEPS[STEPS.indexOf(step) + 1]);
 }
 
@@ -55,7 +58,7 @@ export function afterSetup() {
   el.onsubmit = (e) => {
     e.preventDefault();
     const { step } = el.dataset;
-    if (S.settings.setup !== step) return;
+    if (!ready(step)) return;
     if (!SAVE[step](new FormData(el))) { toast('Check the numbers.'); return; }
     next(step);
   };
@@ -81,4 +84,4 @@ export function setupBack(name) {
   return true;
 }
 
-export const setupActions = { 'setup-next': (d) => next(d.step) };
+export const setupActions = { 'setup-next': (d) => ready(d.step) && next(d.step) };

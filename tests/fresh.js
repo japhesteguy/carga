@@ -1,8 +1,8 @@
 // A new person: opens Carga with nothing saved. Localhost only, ERASES this browser's data.
 // Run it with py tools/run_tests.py
 import { useSample } from './sample.js';
-import { S, app, load, save, adopt, emptyRoutine, hasRoutine, backupData, checkBackup, restore, addBackup, routineFromDays, startWorkout } from '../js/store.js';
-import { DEFAULT_EQUIPMENT, OLD_GYM } from '../js/equipment.js';
+import { S, app, load, save, adopt, emptyRoutine, hasRoutine, backupData, checkBackup, restore, addBackup, routineFromDays, startWorkout, applyRoutine, exOf, slotOf, target } from '../js/store.js';
+import { DEFAULT_EQUIPMENT, OLD_GYM, makeStack } from '../js/equipment.js';
 import { getKV, replaceAll } from '../js/db.js';
 import { dayTitle } from '../js/ui.js';
 import { instructions, EXAMPLE } from '../js/instructions.js';
@@ -70,6 +70,28 @@ export async function fresh() {
   check('adding a backup brings its routine to a phone without one', [S.routine.days.length, 'setup' in S.settings], [5, false]);
   await addBackup(checkBackup(bare));
   check('and one without a routine takes nothing away', S.routine.days.length, 5);
+
+  // An old backup on a phone whose own routine is newer
+  const old = copy(full);
+  old.routine.version = 2;
+  old.routine.exercises['own-5'] = { id: 'own-5', name: 'Mi remo', equip: 'cable', kind: 'load', primary: 'lats', secondary: [], compound: true, uni: false, mult: 1 };
+  old.routine.exercises.plank = { ...old.routine.exercises['own-5'], id: 'plank', name: 'Otra' };
+  const sets = [{ w: 20, reps: 8, rpe: 8, t: 1 }];
+  old.workouts = [{ id: 1, dayId: 'd1', dayNumber: 1, name: 'Old', start: 1, end: 2, entries: [{ slotId: 'x', exId: 'own-5', kind: 'load', lo: 8, hi: 10, planned: 1, target: { w: 20, reps: [8] }, sets }] }];
+  await newPhone(); await noSetup(); await adopt('plank'); await applyRoutine(routineFromDays([1]));
+  S.workouts = [{ ...copy(old.workouts[0]), id: 9, start: 9 * 86400000, entries: [{ ...copy(old.workouts[0].entries[0]), exId: 'plank' }] }];
+  await go('settings'); pickFile(JSON.stringify(old)); await click('[data-act="restore"]', 150);
+  check('it says that the routine here stays', $('#sheet').textContent.includes('brings 1 missing workout. Your routine here stays.'));
+  await click('#add-backup', 250);
+  check('its exercises keep their names', [S.routine.days.length, exOf('own-5').name, (await getKV('routine')).exercises['own-5']?.name, exOf('plank').name === 'Otra'], [1, 'Mi remo', 'Mi remo', false]);
+
+  // A backup with a newer routine while a workout is open
+  const newer = copy(old); newer.routine.version = 99999999; newer.workouts = [];
+  const [s0] = newer.routine.days[0].slots;
+  await startWorkout('d1');
+  S.active.entries = [{ ...copy(old.workouts[0].entries[0]), slotId: s0.id, draft: {}, warmPlan: [], warm: [] }]; await save('active');
+  await addBackup(checkBackup(newer));
+  check('the open workout doesn\'t take the place of another exercise', [S.active.entries[0].exId === s0.ex, S.active.entries[0].slotId, S.active.entries[0].sets.length, (await getKV('active')).entries[0].slotId], [false, 'old-0', 1, 'old-0']);
 
   // Names
   for (const [lang, name] of [['en', S.library.plank.en], ['es', S.library.plank.name], [undefined, S.library.plank.name]]) {
@@ -149,7 +171,9 @@ export async function fresh() {
   for (const page of [`log/${past.id}`, `done/${past.id}`]) { await go(page); check(`${page.split('/')[0]} of a removed day opens`, [/undefined|NaN|not found/.test(text()), text().includes('Stretches')], [false, false]); }
 
   await go('routine');
-  for (let i = 0; i < 5; i++) { await click('[data-act="add-day"]', 150); await go('routine'); }
+  const had = S.routine.days.length, add = $('[data-act="add-day"]'); add.click(); add.click(); await wait(200); await go('routine');
+  check('two taps add one day', S.routine.days.length, had + 1);
+  for (let i = 0; i < 4; i++) { await click('[data-act="add-day"]', 150); await go('routine'); }
   check('up to seven days, each on a free one', [S.routine.days.map((d) => d.weekday), !!$('[data-act="add-day"]')], [[1, 2, 3, 4, 5, 6, 0], false]);
   await go('home'); check('seven days fit', document.documentElement.scrollWidth <= window.innerWidth + 1);
 
@@ -176,19 +200,25 @@ export async function fresh() {
   const restart = async () => { await newPhone(); window.history.replaceState(null, '', '#'); app.render(); await wait(120); };
   const reopen = async () => { S.settings = null; await load(); window.history.replaceState(null, '', '#'); app.render(); await wait(120); };
   const title = () => $('#main h1')?.textContent;
-  const next = () => click('#setup .primary', 150);
+  const next = () => click('#setup .primary', 450);
   const set = (name, value) => { $(`#setup [name="${name}"]`).value = value; };
   const disk = async () => (await getKV('settings'));
 
   await restart();
-  await click('[data-act="setup-next"]', 150); check('1 of 3', [title(), text().includes('1 of 3'), $('#setup [name="smallestPlate"]').value], ['Bars and plates', true, '1.25']);
-  await click('[data-act="setup-next"]', 150); check('2 of 3', [title(), text().includes('2 of 3'), $('#setup [name="stackFirst"]').value, $('#dial-values').hidden], ['Machines', true, '5', true]);
-  await click('[data-act="setup-next"]', 150); check('3 of 3', [title(), text().includes('3 of 3'), document.querySelectorAll('.choices button').length], ['Add your routine', true, 3]);
-  await click('[data-act="setup-next"]', 150);
+  await click('[data-act="setup-next"]', 450); check('1 of 3', [title(), text().includes('1 of 3'), $('#setup [name="smallestPlate"]').value], ['Bars and plates', true, '1.25']);
+  await click('[data-act="setup-next"]', 450); check('2 of 3', [title(), text().includes('2 of 3'), $('#setup [name="stackFirst"]').value, $('#dial-values').hidden], ['Machines', true, '5', true]);
+  await click('[data-act="setup-next"]', 450); check('3 of 3', [title(), text().includes('3 of 3'), document.querySelectorAll('.choices button').length], ['Add your routine', true, 3]);
+  await click('[data-act="setup-next"]', 450);
   check('skipping everything ends on a Home that works', [location.hash, text().includes('Add your routine'), $('#tabs').hidden, 'setup' in await disk(), S.settings.equipment], ['#home', true, false, false, DEFAULT_EQUIPMENT]);
   await go('setup/bars'); check('the setup is over for good', location.hash, '#home');
 
-  await restart(); await click('[data-act="setup-next"]', 150);
+  await restart(); await click('[data-act="setup-next"]', 200); await click('[data-act="setup-next"]', 450);
+  check('a double tap on Welcome skips nothing', title(), 'Bars and plates');
+  await click('[data-act="setup-next"]', 200); await click('[data-act="setup-next"]', 200);
+  check('nor does one on Skip', title(), 'Machines');
+  await wait(300); await click('[data-act="back"]', 200); $('#setup .primary').click(); await wait(300); check('or after Back', title(), 'Bars and plates');
+
+  await restart(); await click('[data-act="setup-next"]', 450);
   set('barWeight', 'x'); await next(); check('a letter is refused', [$('#toast').textContent, title()], ['Check the numbers.', 'Bars and plates']);
   set('barWeight', '15'); set('ezWeight', '7,5'); set('dumbbellMax', '50');
   $('#setup .primary').click(); $('#setup .primary').click(); await wait(150);
@@ -196,7 +226,7 @@ export async function fresh() {
   check('the step before is saved', (({ barWeight, ezWeight, smallestPlate, dumbbellMax }) => [barWeight, ezWeight, smallestPlate, dumbbellMax])((await disk()).equipment), [15, 7.5, 1.25, 50]);
   await reopen(); check('closing the app comes back to the same step', [title(), S.settings.equipment.barWeight], ['Machines', 15]);
   for (const page of ['home', 'settings', 'routine', 'setup/routine', 'setup/x', 'train']) { await go(page); check(`#${page} waits until the setup ends`, title(), 'Machines'); }
-  await click('[data-act="back"]', 150); check('Back goes one step back, also after closing', [title(), $('#setup [name="barWeight"]').value], ['Bars and plates', '15']);
+  await click('[data-act="back"]', 450); check('Back goes one step back, also after closing', [title(), $('#setup [name="barWeight"]').value], ['Bars and plates', '15']);
   await next();
   set('stackFirst', ''); await next(); check('half an answer is refused', title(), 'Machines');
   set('stackFirst', '7'); set('stackStep', '7'); await click('#setup [name="dial"]');
@@ -205,11 +235,11 @@ export async function fresh() {
   await next();
   const gym = (await disk()).equipment;
   check('machines and cables get the same plates', [gym.machineStack.slice(0, 3), gym.cableStack.slice(0, 3), gym.dial], [[7, 14, 21], [7, 14, 21], [1.1, 3.4, 5]]);
-  await click('[data-act="back"]', 150); check('what you wrote is there', [$('#setup [name="stackFirst"]').value, $('#setup [name="dial"]').checked], ['7', true]);
+  await click('[data-act="back"]', 450); check('what you wrote is there', [$('#setup [name="stackFirst"]').value, $('#setup [name="dial"]').checked], ['7', true]);
   await click('#setup [name="dial"]'); await next(); check('no dial', (await disk()).equipment.dial, []);
 
   await click('.choices [data-to="days"]', 150); check('choosing days has no tabs either', [location.hash, $('#tabs').hidden], ['#days', true]);
-  await click('[data-act="back"]', 150); check('and goes back to step 3', title(), 'Add your routine');
+  await click('[data-act="back"]', 450); check('and goes back to step 3', title(), 'Add your routine');
   await click('.choices [data-to="days"]', 150); await click('.weekdays [data-day="1"]'); await click('[data-act="create-days"]', 200);
   check('creating days ends the setup', [location.hash, $('#tabs').hidden, 'setup' in await disk()], ['#routine', false, false]);
 
@@ -284,6 +314,21 @@ export async function fresh() {
   check('and can be finished', [S.workouts.length, S.active], [logged + 1, null]);
   await go('ai'); await answer(JSON.stringify(full.routine)); await click('#yes', 300);
   check('a complete routine file can be pasted too', S.routine.days.length, 5);
+
+  // Starting weights this gym doesn't have
+  await newPhone(); await noSetup(); S.settings.equipment.machineStack = makeStack(7, 7); await save('settings');
+  const starts = { days: [{ slots: [{ ex: 'bench-barbell', sets: 3, reps: '8-10', start: { w: '135 lb' } }, { ex: 'crunch-machine', sets: 3, reps: '8-10', start: { w: 60 } }, { ex: 'peck-deck', sets: 3, reps: '8-10', start: { w: 21 } }] }] };
+  await go('home'); await go('ai'); await answer(JSON.stringify(starts));
+  check('become ones it has, before you accept', ['Starts at 60 kg', 'Starts at 56 kg', 'Starts at 21 kg', 'Starting weights changed to ones your gym has, on 2 exercises'].filter((x) => !sheet().includes(x)), []);
+
+  // No space left on the phone
+  const { put } = IDBObjectStore.prototype;
+  IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); };
+  await click('#yes', 300);
+  check('a full phone is not called a success', [$('#toast').textContent.startsWith("Couldn't save"), $('#answer').value.length > 0, hasRoutine(), location.hash], [true, true, false, '#ai']);
+  IDBObjectStore.prototype.put = put;
+  await click('[data-act="check-answer"]', 150); await click('#yes', 300);
+  check('and it works once there is space', [S.routine.days[0].slots.map((s) => target(slotOf(s.id)).w), (await getKV('routine')).days.length, location.hash], [[60, 56, 21], 1, '#home']);
 
   // Privacy: the instructions depend on the exercises, never on what you logged
   await go('home'); await simulate('2027-01-20');
