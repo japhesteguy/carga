@@ -3,11 +3,23 @@
 A home-screen web app for logging workouts, with automatic progressive overload.
 Plain HTML, CSS and JavaScript: no build step, no account, no server. Data stays on the phone.
 
+The AI part is adding your routine. The next weights come from fixed rules.
+
 ## Install on iPhone
 
 1. Open the site in Safari.
 2. Tap Share, then **Add to Home Screen**.
 3. Open it from the new icon **before** logging anything: Safari and the installed app keep separate data.
+
+## First use
+
+Carga comes without a routine. The first time, it asks about your gym (bars, plates, machines) and then for your routine. Every step can be skipped and changed later in Settings.
+
+- **Use an AI chat:** copy the instructions, paste them in Claude, ChatGPT or another chat with a photo, file or text of your routine, and paste its answer back. Carga checks it and shows it before saving anything. The instructions hold the exercise list and the format, never your workouts.
+- **Build it here:** choose your days, then add exercises.
+- **Load a routine file**, if someone sent you one.
+
+Coming from another phone? Choose **I have a Carga backup** on the first screen.
 
 ## Android test app
 
@@ -15,7 +27,7 @@ The same screens inside an Android app, in `android/`. It saves a copy of the da
 
 1. On the phone, open https://github.com/japhesteguy/carga/releases/tag/test-build and download `carga-test.apk`.
 2. Open it and allow the installation.
-3. To bring your workouts: **Back up now** on the old phone, then Settings, **Restore from a backup** here.
+3. To bring your workouts: **Back up now** on the old phone, then **I have a Carga backup** on the first screen here.
 
 GitHub builds it after each push (`.github/workflows/android.yml`). Install new versions over the old one: deleting the app deletes its data, but not the copies.
 
@@ -41,7 +53,8 @@ After any change to the files, raise `VERSION` in `sw.js`. Installed phones then
 
 - `py tools/serve.py`, then open http://localhost:8765
 - All browser tests: `py tools/run_tests.py`. It uses a hidden Chrome or Edge with an empty profile.
-- Android build and tests: `powershell -ExecutionPolicy Bypass -File tools/android.ps1 testReleaseUnitTest assembleRelease`. The tools are in `%USERPROFILE%\android-tools`.
+- Android build and tests: `powershell -ExecutionPolicy Bypass -File tools/android.ps1 testReleaseUnitTest assembleRelease`. The tools are in `D:\android-tools` or `%USERPROFILE%\android-tools`.
 - Only the progression rules: http://localhost:8765/tests/index.html
+- The rules for reading a routine live twice, in `js/draft.js` and in the skill's `routine.py`. `tests/drafts.json` runs against both: add every new case there.
 - Tests of the routine skill: `py tests/skill_routine_test.py`. Run them after changing muscles, equipment or `tests/routine.json`, the routine the tests use.
 - `tests/flow.js` uses the whole app like a person would. Run by hand, it erases the data of that browser.

@@ -102,7 +102,7 @@ Give them the file, then in a few lines:
 
 1. **What you assumed**, in plain words, so they can correct it.
 2. **What the app can't do** from their plan, such as supersets, and how you wrote it instead.
-3. **How to load it:** save the file on the phone, open Carga, go to **Routine**, tap the settings icon, then **Load routine file**.
+3. **How to load it:** save the file on the phone, open Carga, go to **Routine**, tap the settings icon, then **Load a routine file**. On a new phone it is the last step of the setup.
 
 If the routine has no warm-up sets, offer them in one line, for example "Want a lighter warm-up set before the first big exercise of each day?" Add them only if they say yes: it's their plan, and every extra set is one more to log.
 
