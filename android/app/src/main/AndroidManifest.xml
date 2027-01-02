@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission: nothing here can send your data anywhere. -->
+<!-- INTERNET is only for the exercise GIFs: MainActivity blocks every other address. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- So the page knows when the signal is back, and loads the GIF again -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"

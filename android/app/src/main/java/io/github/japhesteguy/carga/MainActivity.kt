@@ -5,12 +5,14 @@ import android.content.ActivityNotFoundException
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -31,10 +33,19 @@ import androidx.webkit.WebViewFeature
 /** The page's address. The database belongs to it, so changing it would lose every workout. */
 const val ORIGIN = "https://appassets.androidplatform.net"
 
+/** Where the exercise GIFs are. Their terms forbid keeping them in the app, so each one is loaded when it's on screen. */
+private const val GIFS = "static.exercisedb.dev"
+private const val HOUR = 3_600_000L
+
+/** The only thing the page may load from the internet. */
+fun isGif(method: String, url: Uri) =
+    method == "GET" && url.scheme == "https" && url.authority == GIFS && url.query == null && Regex("/media/[A-Za-z0-9]+\\.gif").matches(url.path ?: "")
+
 /** Shows the web screens, and lends them what a page can't do: file windows, the back button, the screen edges. */
 class MainActivity : ComponentActivity() {
     private var web: WebView? = null
     private lateinit var bridge: Bridge
+    private var cacheCleared: Long? = null
     private var fileChosen: ValueCallback<Array<Uri>>? = null
 
     private val openFile = registerForActivityResult(OpenDocument()) { answerFile(it) }
@@ -59,7 +70,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) { if (!bridge.send("back")) leave() }
     }
 
-    @SuppressLint("SetJavaScriptEnabled") // only files inside the app are ever loaded
+    @SuppressLint("SetJavaScriptEnabled") // only scripts inside the app ever run
     private fun createWeb(): WebView {
         val files = WebViewAssetLoader.Builder().addPathHandler("/", AssetsPathHandler(this)).build()
         return WebView(this).also { view ->
@@ -68,7 +79,9 @@ class MainActivity : ComponentActivity() {
             view.settings.javaScriptEnabled = true
             view.settings.allowFileAccess = false
             view.webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(v: WebView, request: WebResourceRequest) = files.shouldInterceptRequest(request.url)
+                override fun shouldInterceptRequest(v: WebView, request: WebResourceRequest): WebResourceResponse? =
+                    if (isGif(request.method, request.url)) null // null lets it through to the internet
+                    else files.shouldInterceptRequest(request.url) ?: WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArray(0).inputStream())
                 override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = !request.url.toString().startsWith("$ORIGIN/")
                 override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
                     (v.parent as? FrameLayout)?.removeView(v)
@@ -107,7 +120,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        web?.run { onResume(); resumeTimers() }
+        web?.run {
+            // GIFs may stay in the browser's temporary files for an hour at most
+            val now = SystemClock.elapsedRealtime()
+            if (cacheCleared?.let { now - it < HOUR } != true) { clearCache(true); cacheCleared = now }
+            onResume(); resumeTimers()
+        }
     }
 
     /** Without this, the page would keep counting with the screen off and use battery. */

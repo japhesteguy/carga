@@ -164,9 +164,9 @@ export function stackDrawing(ex, w) {
   return `<button class="stack" data-act="pick-weight" aria-label="${esc(setupHint(ex, w, eq()))}"><svg viewBox="0 0 62 120">${bars}<line x1="38" x2="56" y1="${y}" y2="${y}"/><circle cx="57" cy="${y}" r="3.6"/></svg></button>`;
 }
 
-// GIFs stay at ExerciseDB. Its terms forbid keeping copies, so they need internet and the Android app, which has none, goes without.
+// GIFs stay at ExerciseDB: its terms forbid keeping copies, so they need internet. The Android app lets only this address through.
 const GIFS = 'https://static.exercisedb.dev/media/';
-export const hasGif = (id) => !isAndroid && !!S.library[id]?.gif;
+export const hasGif = (id) => !!S.library[id]?.gif;
 export const webLink = (text, url) => (isAndroid ? `${text} (${url.replace('https://', '')})` : `<a href="${url}" target="_blank" rel="noopener">${text}</a>`);
 export function gifSheet(id) {
   const { gif, similar, en } = S.library[id];
