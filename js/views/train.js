@@ -1,5 +1,5 @@
-import { S, app, save, exOf, eq, dayOf, newEntry, finishActive, slotOf, stallOf, resolveStall, target } from '../store.js';
-import { esc, icon, plural, mmss, duration, changeMark, rangeText, rpeText, targetText, weightSheet, numberSheet, exerciseSheet, stackDrawing, openSheet, closeSheet, sheetHead, confirmSheet, toast, topBar, stretchList } from '../ui.js';
+import { S, app, save, exOf, eq, dayOf, newEntry, finishActive, slotOf, stallOf, resolveStall, target, defaultSlot } from '../store.js';
+import { esc, icon, plural, mmss, duration, changeMark, rangeText, rpeText, targetText, weightSheet, numberSheet, exerciseSheet, stackDrawing, openSheet, closeSheet, sheetHead, confirmSheet, toast, topBar, stretchList, demo } from '../ui.js';
 import { nudge, setupHint, weightText } from '../equipment.js';
 import { trackSessions, warmSets, WARM_UPS } from '../progression.js';
 import { allRecords, setText, RECORD_NAMES, workoutMinutes, workoutSets, workoutVolume } from '../stats.js';
@@ -100,9 +100,10 @@ export function train() {
   return `<div class="train"><header class="top"><button class="round" data-act="go" data-to="home" aria-label="Back to Home, the workout stays open">${icon('down')}</button>
     <button class="where" data-act="exercise-list"><b>${a.cur + 1} of ${a.entries.length}</b>${icon('list')}</button><button class="round" data-act="discard" aria-label="Discard workout">${icon('trash')}</button><button class="pill finish" data-act="finish">Finish</button></header>
   <div class="segs" aria-hidden="true">${a.entries.map((x, i) => `<i class="${i === a.cur ? 'cur' : isDone(x) ? 'ok' : ''}"></i>`).join('')}</div>
-  <div class="train-main">
+  <div class="train-main" data-key="${a.cur} ${esc(e.exId)}">
+    ${demo(ex.id)}
     <div class="name"><h1>${esc(ex.name)}</h1><button class="round small" data-act="swap" aria-label="Swap exercise">${icon('swap')}</button></div>
-    <p class="presc">${plural(e.planned, 'set')}, ${rangeText(e)}${e.caps ? `, ${rpeText(e.caps)}` : ''}${e.optional ? ' (optional)' : ''}</p>
+    <p class="presc">${plural(e.planned, 'set')}, ${rangeText({ ...e, uni: ex.uni })}${e.caps ? `, ${rpeText(e.caps)}` : ''}${e.optional ? ' (optional)' : ''}</p>
     ${e.reason ? `<p class="reason ${e.change}">${['up', 'down'].includes(e.change) ? changeMark(e.change) : ''}${esc(e.reason)}</p>` : ''}
     ${stall ? `<button class="notice" data-act="stall"><b>No progress in ${plural(stall.sessions, 'session')}</b><span>See what to check.</span></button>` : ''}
     ${first ? '<button class="notice" data-act="warmup"><b>Warm-up</b><span>Do this before the first set.</span></button>' : ''}
@@ -126,9 +127,11 @@ function rebuild(entry, exId, slotId) {
   // Rep range of the new exercise: from the slot when it is one of its alternatives, else from where the routine uses it.
   const slot = slotOf(slotId);
   const known = S.routine.days.flatMap((d) => d.slots).find((s) => s.ex === exId || s.alts?.includes(exId));
+  const ex = exOf(exId);
+  const range = entry?.kind === ex.kind ? { lo: entry.lo, hi: entry.hi } : {}; // seconds are not reps
   const base = slot && (slot.ex === exId || slot.alts?.includes(exId)) ? slot
     : known ? { ...known, id: slotId, sets: entry?.planned ?? known.sets }
-      : { id: slotId, sets: entry?.planned ?? 3, lo: entry?.lo ?? 10, hi: entry?.hi ?? 12, rpe: [8, 9], rpeLast: 9, rest: entry?.rest || 90, note: '', optional: false };
+      : { ...defaultSlot(ex), ...range, id: slotId, sets: entry?.planned ?? 3, rest: entry?.rest || 90, optional: false };
   return newEntry({ ...base, alts: [] }, exId);
 }
 

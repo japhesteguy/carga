@@ -1,5 +1,5 @@
 import { S, app, exs, exOf, eq, plannedSets } from '../store.js';
-import { esc, icon, plural, kg, shortDate, relDate, topBar, changeMark, duration, norm } from '../ui.js';
+import { esc, icon, plural, kg, shortDate, relDate, topBar, changeMark, duration, norm, hasGif } from '../ui.js';
 import { barChart, lineChart } from '../charts.js';
 import { weightText, fmt, EQUIP_NAMES } from '../equipment.js';
 import { weekStart } from '../progression.js';
@@ -83,13 +83,14 @@ export function exercise(id) {
   if (!ex) return topBar('Exercise not found');
   const sessions = exerciseSessions(S.workouts, id);
   const about = `${EQUIP_NAMES[ex.equip]}${ex.primary ? `. ${MUSCLES[ex.primary]}${ex.secondary.length ? `, plus ${ex.secondary.map((m) => MUSCLES[m].toLowerCase()).join(', ')}` : ''}` : ''}`;
-  if (!sessions.length) return `${topBar(ex.name)}<p class="muted lead">${about}</p><p class="empty">No sets logged yet.</p>`;
+  const how = hasGif(id) ? `<button class="btn" data-act="gif" data-id="${esc(id)}">See how to do it</button>` : '';
+  if (!sessions.length) return `${topBar(ex.name)}<p class="muted lead">${about}</p>${how}<p class="empty">No sets logged yet.</p>`;
   const series = exerciseSeries(sessions, ex);
   if (view.exId !== id) { view.exId = id; view.point = null; }
   const n = series.points.length;
   const i = Math.min(view.point ?? n - 1, n - 1);
   const p = series.points[i];
-  return `${topBar(ex.name)}<p class="muted lead">${about}</p>
+  return `${topBar(ex.name)}<p class="muted lead">${about}</p>${how}
   ${n ? `<section class="card chart-card"><p class="chart-label">${series.label}</p><p class="num-l">${fmt(p.value)} <small>${series.unit}</small></p><p class="chart-sub">${shortDate(p.t)}: ${esc(p.text)}</p>
   ${n > 1 ? lineChart(series.points, { selected: i, dateText: shortDate, label: `${series.label} from ${fmt(series.points[0].value)} to ${fmt(series.points[n - 1].value)} ${series.unit} over ${n} sessions` }) : '<p class="muted small">The chart starts with your second session.</p>'}</section>` : ''}
   <div class="stats two-up">${exerciseBests(sessions, ex).map((b) => `<div><b>${esc(b.text)}</b><span>${b.name}, ${shortDate(b.t)}</span></div>`).join('')}</div>

@@ -1,0 +1,229 @@
+id,en,es,equip,kind,primary,secondary,compound,uni,mult,status,gif,gif_match,wger
+bench-barbell,Barbell bench press,Press de Banca con Barra,barbell,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/EIeI8Vf.gif,same,
+press-plano-manc,Dumbbell bench press,Press Plano con Mancuernas,dumbbell,load,chest,triceps front-delts,1,0,2,carga,https://static.exercisedb.dev/media/SpYC0Kp.gif,same,
+bench-machine,Machine chest press,Press de Pecho en Máquina,machine,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/T0yTjgW.gif,same,
+bench-smith,Smith machine bench press,Press de Banca en Smith,legpress,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/trqKQv2.gif,same,
+bench-close-grip,Close-grip bench press,Press de Banca Agarre Cerrado,barbell,load,triceps,chest front-delts,1,0,1,carga,https://static.exercisedb.dev/media/J6Dx1Mu.gif,same,
+incline-barbell,Incline barbell press,Press Inclinado con Barra,barbell,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/3TZduzM.gif,same,
+press-inclinado-manc,Incline dumbbell press,Press Inclinado con Mancuernas,dumbbell,load,chest,triceps front-delts,1,0,2,carga,https://static.exercisedb.dev/media/ns0SIbU.gif,same,
+press-inclinado-maq,Incline machine press,Press de Pecho Inclinado en Máquina,machine,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/jHAnWmT.gif,same,
+incline-smith,Incline Smith machine press,Press Inclinado en Smith,legpress,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/5v7KYld.gif,same,
+decline-barbell,Decline barbell press,Press Declinado con Barra,barbell,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/GrO65fd.gif,same,
+fly-dumbbell,Dumbbell fly,Aperturas con Mancuernas,dumbbell,load,chest,front-delts,0,0,2,carga,https://static.exercisedb.dev/media/yz9nUhF.gif,same,
+peck-deck,Pec deck fly,Aperturas Peck Deck,machine,load,chest,,0,0,1,carga,https://static.exercisedb.dev/media/v3xmPAR.gif,same,
+cable-crossover,Cable crossover,Cruce de Poleas,cable,load,chest,front-delts,0,0,2,carga,https://static.exercisedb.dev/media/0CXGHya.gif,same,
+cruce-poleas-bajo,Low-to-high cable fly,Cruce de Poleas Bajo a Alto,cable,load,chest,front-delts,0,1,2,carga,https://static.exercisedb.dev/media/FVmZVhk.gif,same,
+fondos-pecho,Chest dips,Fondos de Pecho en Paralelas,bodyload,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/9WTm7dq.gif,same,
+push-ups,Push-ups,Flexiones,bodyload,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/I4hDWkc.gif,same,
+flexiones-fallo,Push-ups to failure,Flexiones al Fallo,bodyweight,max,,,0,0,1,carga,https://static.exercisedb.dev/media/I4hDWkc.gif,same,
+ohp-barbell,Barbell overhead press,Press Militar con Barra,barbell,load,front-delts,triceps side-delts,1,0,1,carga,https://static.exercisedb.dev/media/wdRZISl.gif,similar,
+press-hombros-manc,Dumbbell shoulder press,Press de Hombros con Mancuernas,dumbbell,load,front-delts,triceps side-delts,1,0,2,carga,https://static.exercisedb.dev/media/znQUdHY.gif,same,
+ohp-machine,Machine shoulder press,Press de Hombros en Máquina,machine,load,front-delts,triceps side-delts,1,0,1,carga,https://static.exercisedb.dev/media/dNFYIU1.gif,same,
+ohp-smith,Smith machine shoulder press,Press de Hombros en Smith,legpress,load,front-delts,triceps side-delts,1,0,1,carga,https://static.exercisedb.dev/media/903mzG8.gif,same,
+arnold-press,Arnold press,Press Arnold,dumbbell,load,front-delts,triceps side-delts,1,0,2,carga,https://static.exercisedb.dev/media/eOrFCnx.gif,same,
+vuelos-lat-manc,Dumbbell lateral raise,Vuelos Laterales con Mancuernas,dumbbell,load,side-delts,,0,0,2,carga,https://static.exercisedb.dev/media/DsgkuIt.gif,same,
+vuelos-lat-polea,Cable lateral raise,Vuelos Laterales en Polea,cable,load,side-delts,,0,1,2,carga,https://static.exercisedb.dev/media/goJ6ezq.gif,similar,
+lateral-raise-machine,Machine lateral raise,Vuelos Laterales en Máquina,machine,load,side-delts,,0,0,1,carga,https://static.exercisedb.dev/media/dRTfGZT.gif,same,
+front-raise-dumbbell,Dumbbell front raise,Vuelos Frontales con Mancuernas,dumbbell,load,front-delts,,0,0,2,carga,https://static.exercisedb.dev/media/3eGE2JC.gif,same,
+upright-row,Upright row,Remo al Mentón,ez,load,side-delts,mid-back biceps,1,0,1,carga,https://static.exercisedb.dev/media/UDlhcO8.gif,similar,
+peck-deck-inverso,Reverse pec deck,Peck Deck Inverso,machine,load,rear-delts,,0,0,1,carga,https://static.exercisedb.dev/media/myfUsKf.gif,same,
+rear-delt-fly-dumbbell,Dumbbell rear delt fly,Vuelos Posteriores con Mancuernas,dumbbell,load,rear-delts,mid-back,0,0,2,carga,https://static.exercisedb.dev/media/v1qBec9.gif,same,
+vuelo-post-polea,One-arm cable rear delt fly,Vuelo Posterior en Polea a un Brazo,cable,load,rear-delts,,0,1,2,carga,https://static.exercisedb.dev/media/P5p0j8B.gif,similar,
+face-pull,Face pull,Face Pull en Polea,cable,load,rear-delts,mid-back,0,0,1,carga,https://static.exercisedb.dev/media/ZfyAGhK.gif,similar,
+pull-ups,Pull-ups,Dominadas Agarre Prono,bodyload,load,lats,biceps mid-back,1,0,1,carga,https://static.exercisedb.dev/media/lBDjFxJ.gif,same,
+chin-ups,Chin-ups,Dominadas Agarre Supino,bodyload,load,lats,biceps mid-back,1,0,1,carga,https://static.exercisedb.dev/media/YAk5dIw.gif,same,
+dominadas-neutro,Neutral-grip pull-ups,Dominadas Agarre Neutro,bodyload,load,lats,biceps mid-back,1,0,1,carga,https://static.exercisedb.dev/media/0V2YQjW.gif,same,
+jalon-abierto,Wide-grip lat pulldown,Jalón al Pecho Agarre Abierto,machine,load,lats,biceps mid-back,1,0,1,carga,https://static.exercisedb.dev/media/qdRxqCj.gif,same,
+jalon-cerrado,Close-grip lat pulldown,Jalón al Pecho Agarre Cerrado,machine,load,lats,biceps mid-back,1,0,1,carga,https://static.exercisedb.dev/media/4c9BhzB.gif,same,
+jalon-supino,Underhand lat pulldown,Jalón Supino en Máquina,machine,load,lats,biceps mid-back,1,0,1,carga,https://static.exercisedb.dev/media/xBYcQHj.gif,same,
+pull-over,Cable pullover,Pull Over,cable,load,lats,,0,0,1,carga,https://static.exercisedb.dev/media/x69MAlq.gif,same,
+pullover-dumbbell,Dumbbell pullover,Pull Over con Mancuerna,dumbbell,load,lats,chest,0,0,1,carga,https://static.exercisedb.dev/media/9XjtHvS.gif,same,
+remo-barra,Barbell row,Remo con Barra de Pie,barbell,load,mid-back,lats biceps rear-delts,1,0,1,carga,https://static.exercisedb.dev/media/eZyBC3j.gif,same,
+remo-manc,One-arm dumbbell row,Remo con Mancuerna a Un Brazo,dumbbell,load,mid-back,lats biceps rear-delts,1,1,2,carga,https://static.exercisedb.dev/media/C0MA9bC.gif,same,
+remo-t,T-bar row,Remo en T,tbar,load,mid-back,lats biceps rear-delts,1,0,1,carga,https://static.exercisedb.dev/media/aaXr7ld.gif,same,
+remo-maq-pecho,Chest-supported machine row,Remo en Máquina con Pecho Apoyado,machine,load,mid-back,lats biceps rear-delts,1,0,1,carga,https://static.exercisedb.dev/media/7I6LNUG.gif,same,
+row-cable-seated,Seated cable row,Remo Sentado en Polea,cable,load,mid-back,lats biceps rear-delts,1,0,1,carga,https://static.exercisedb.dev/media/fUBheHs.gif,same,
+row-dumbbell-incline,Chest-supported dumbbell row,Remo con Mancuernas en Banco Inclinado,dumbbell,load,mid-back,lats biceps rear-delts,1,0,2,carga,https://static.exercisedb.dev/media/7vG5o25.gif,same,
+row-inverted,Inverted row,Remo Invertido,bodyload,load,mid-back,lats biceps rear-delts,1,0,1,carga,https://static.exercisedb.dev/media/bZGHsAZ.gif,same,
+shrug-dumbbell,Dumbbell shrug,Encogimientos con Mancuernas,dumbbell,load,mid-back,forearms,0,0,2,carga,https://static.exercisedb.dev/media/NJzBsGJ.gif,same,
+shrug-barbell,Barbell shrug,Encogimientos con Barra,barbell,load,mid-back,forearms,0,0,1,carga,https://static.exercisedb.dev/media/dG7tG5y.gif,same,
+curl-barbell,Barbell curl,Curl de Bíceps con Barra Recta,barbell,load,biceps,,0,0,1,carga,https://static.exercisedb.dev/media/25GPyDY.gif,same,
+curl-barra,EZ bar curl,Curl de Bíceps con Barra EZ,ez,load,biceps,,0,0,1,carga,https://static.exercisedb.dev/media/6TG6x2w.gif,same,
+curl-mancuerna,Dumbbell curl,Curl de Bíceps con Mancuerna,dumbbell,load,biceps,,0,0,2,carga,https://static.exercisedb.dev/media/3s4NnTh.gif,same,
+curl-inclinado,Incline dumbbell curl,Curl Inclinado con Mancuernas,dumbbell,load,biceps,,0,0,2,carga,https://static.exercisedb.dev/media/ae9UoXQ.gif,same,
+curl-martillo,Hammer curl,Curl Martillo con Mancuernas,dumbbell,load,biceps,forearms,0,0,2,carga,https://static.exercisedb.dev/media/2NpxjC1.gif,same,
+curl-cable,Cable curl,Curl de Bíceps en Polea,cable,load,biceps,,0,0,1,carga,https://static.exercisedb.dev/media/G08RZcQ.gif,same,
+curl-concentration,Concentration curl,Curl Concentrado,dumbbell,load,biceps,,0,1,2,carga,https://static.exercisedb.dev/media/gvsWLQw.gif,same,
+predicador-ez,EZ bar preacher curl,Curl Predicador con Barra EZ,ez,load,biceps,,0,0,1,carga,https://static.exercisedb.dev/media/hacCyUv.gif,same,
+predicador-recta,Barbell preacher curl,Curl Predicador con Barra Recta,barbell,load,biceps,,0,0,1,carga,https://static.exercisedb.dev/media/qOgPVf6.gif,same,
+preacher-machine,Machine preacher curl,Curl Predicador en Máquina,machine,load,biceps,,0,0,1,carga,https://static.exercisedb.dev/media/b6hQYMb.gif,same,
+ext-triceps-polea,Cable triceps pushdown,Extensión de Tríceps en Polea,cable,load,triceps,,0,0,1,carga,https://static.exercisedb.dev/media/3ZflifB.gif,same,
+ext-triceps-cabeza,Overhead cable triceps extension,Extensión de Tríceps Sobre Cabeza en Polea,cable,load,triceps,,0,0,1,carga,https://static.exercisedb.dev/media/2IxROQ1.gif,same,
+triceps-overhead-dumbbell,Overhead dumbbell triceps extension,Extensión de Tríceps Sobre Cabeza con Mancuerna,dumbbell,load,triceps,,0,0,1,carga,https://static.exercisedb.dev/media/PdmaD0N.gif,same,
+skullcrusher-ez,Flat EZ bar skullcrusher,Rompecráneos con Barra EZ,ez,load,triceps,,0,0,1,carga,https://static.exercisedb.dev/media/6CKUx7o.gif,same,
+rompecraneos-ez,Incline EZ bar skullcrusher,Rompecráneos con Barra EZ en Banco Inclinado,ez,load,triceps,,0,0,1,carga,https://static.exercisedb.dev/media/KyLtiLT.gif,same,
+triceps-dips,Triceps dips,Fondos de Tríceps en Paralelas,bodyload,load,triceps,chest front-delts,1,0,1,carga,https://static.exercisedb.dev/media/X6C6i5Y.gif,same,
+bench-dips,Bench dips,Fondos en Banco,bodyload,load,triceps,chest front-delts,1,0,1,carga,https://static.exercisedb.dev/media/9RT8oQW.gif,same,
+triceps-kickback,Dumbbell triceps kickback,Patada de Tríceps con Mancuerna,dumbbell,load,triceps,,0,1,2,carga,https://static.exercisedb.dev/media/W6PxUkg.gif,same,
+curl-inverso-ez,EZ bar reverse curl,Curl Inverso con Barra EZ,ez,load,forearms,,0,0,1,carga,https://static.exercisedb.dev/media/Y5X65IB.gif,same,
+curl-muneca,Dumbbell wrist curl,Curl de Muñeca,dumbbell,load,forearms,,0,0,2,carga,https://static.exercisedb.dev/media/2dImyQ8.gif,same,
+ext-muneca,Dumbbell wrist extension,Extensión de Muñeca con Mancuerna,dumbbell,load,forearms,,0,1,2,carga,https://static.exercisedb.dev/media/BLCvwr2.gif,same,
+paseo-granjero,Farmer's walk,Paseo del Granjero,dumbbell,distance,forearms,,0,0,0,carga,https://static.exercisedb.dev/media/qPEzJjA.gif,same,
+squat-barbell,Barbell back squat,Sentadilla con Barra,barbell,load,quads,glutes,1,0,1,carga,https://static.exercisedb.dev/media/qXTaZnJ.gif,same,
+squat-front,Front squat,Sentadilla Frontal,barbell,load,quads,glutes,1,0,1,carga,https://static.exercisedb.dev/media/zG0zs85.gif,same,
+squat-smith,Smith machine squat,Sentadilla en Smith,legpress,load,quads,glutes,1,0,1,carga,https://static.exercisedb.dev/media/jFtipLl.gif,same,
+squat-goblet,Goblet squat,Sentadilla Goblet,dumbbell,load,quads,glutes,1,0,1,carga,https://static.exercisedb.dev/media/yn8yg1r.gif,same,
+squat-bodyweight,Bodyweight squat,Sentadilla sin Peso,bodyload,load,quads,glutes,1,0,1,carga,,,
+hack-squat,Hack squat,Sentadilla Hack,legpress,load,quads,glutes,1,0,1,carga,https://static.exercisedb.dev/media/Qa55kX1.gif,same,
+bulgara-manc,Dumbbell Bulgarian split squat,Sentadilla Búlgara con Mancuernas,dumbbell,load,quads,glutes,1,1,4,carga,https://static.exercisedb.dev/media/qx4fgX7.gif,same,
+lunge-walking-dumbbell,Dumbbell walking lunge,Estocadas Caminando con Mancuernas,dumbbell,load,quads,glutes,1,1,4,carga,https://static.exercisedb.dev/media/IZVHb27.gif,similar,
+lunge-forward-dumbbell,Dumbbell forward lunge,Estocadas con Mancuernas,dumbbell,load,quads,glutes,1,1,4,carga,https://static.exercisedb.dev/media/RRWFUcw.gif,same,
+estocada-inversa,Dumbbell reverse lunge,Estocada Inversa con Mancuernas,dumbbell,load,quads,glutes,1,1,4,carga,https://static.exercisedb.dev/media/SSsBDwB.gif,same,
+step-up-dumbbell,Dumbbell step-up,Subida al Cajón con Mancuernas,dumbbell,load,quads,glutes,1,1,4,carga,https://static.exercisedb.dev/media/aXtJhlg.gif,same,
+prensa,Leg press,Prensa de Piernas,legpress,load,quads,glutes,1,0,1,carga,https://static.exercisedb.dev/media/10Z2DXU.gif,same,
+prensa-pies-altos,High-foot leg press,Prensa de Piernas Pies Altos,legpress,load,quads,glutes hamstrings,1,0,1,carga,https://static.exercisedb.dev/media/10Z2DXU.gif,similar,
+ext-cuadriceps,Leg extension,Extensión de Cuádriceps en Máquina,machine,load,quads,,0,0,1,carga,https://static.exercisedb.dev/media/my33uHU.gif,same,
+curl-femoral,Machine leg curl,Curl Femoral en Máquina,machine,load,hamstrings,,0,0,1,carga,https://static.exercisedb.dev/media/17lJ1kr.gif,same,
+curl-femoral-sentado,Seated leg curl,Curl Femoral Sentado,machine,load,hamstrings,,0,0,1,carga,https://static.exercisedb.dev/media/Zg3XY7P.gif,same,
+nordic-curl,Nordic curl,Curl Nórdico,bodyload,load,hamstrings,,0,0,1,carga,,,
+deadlift,Conventional deadlift,Peso Muerto,barbell,load,hamstrings,glutes mid-back forearms,1,0,1,carga,https://static.exercisedb.dev/media/ila4NZS.gif,same,
+deadlift-sumo,Sumo deadlift,Peso Muerto Sumo,barbell,load,glutes,quads hamstrings adductors,1,0,1,carga,https://static.exercisedb.dev/media/KgI0tqW.gif,same,
+deadlift-trap-bar,Trap bar deadlift,Peso Muerto con Barra Hexagonal,barbell,load,quads,glutes hamstrings forearms,1,0,1,carga,https://static.exercisedb.dev/media/jQGwmxN.gif,same,
+rdl-barbell,Barbell Romanian deadlift,Peso Muerto Rumano con Barra,barbell,load,hamstrings,glutes,1,0,1,carga,https://static.exercisedb.dev/media/wQ2c4XD.gif,same,
+rdl-dumbbell,Dumbbell Romanian deadlift,Peso Muerto Rumano con Mancuernas,dumbbell,load,hamstrings,glutes,1,0,2,carga,https://static.exercisedb.dev/media/rR0LJzx.gif,same,
+rdl-single-leg,One-leg dumbbell Romanian deadlift,Peso Muerto Rumano a Una Pierna con Mancuerna,dumbbell,load,hamstrings,glutes,1,1,2,carga,https://static.exercisedb.dev/media/gKozT8X.gif,same,
+good-morning,Good morning,Buenos Días con Barra,barbell,load,hamstrings,glutes,1,0,1,carga,https://static.exercisedb.dev/media/XlZ4lAC.gif,same,
+back-extension,Back extension,Extensión Lumbar en Banco,bodyload,load,glutes,hamstrings,0,0,1,carga,https://static.exercisedb.dev/media/zhMwOwE.gif,same,
+hip-thrust-barbell,Barbell hip thrust,Hip Thrust con Barra,barbell,load,glutes,hamstrings,1,0,1,carga,https://static.exercisedb.dev/media/qKBpF7I.gif,similar,
+hip-thrust-machine,Plate-loaded hip thrust machine,Hip Thrust en Máquina con Discos,legpress,load,glutes,hamstrings,1,0,1,carga,,,
+glute-bridge,Glute bridge,Puente de Glúteos,bodyload,load,glutes,hamstrings,0,0,1,carga,https://static.exercisedb.dev/media/u0cNiij.gif,same,
+glute-kickback-cable,Cable glute kickback,Patada de Glúteo en Polea,cable,load,glutes,hamstrings,0,1,2,carga,https://static.exercisedb.dev/media/Kpajagk.gif,same,
+kettlebell-swing,Kettlebell swing,Swing con Pesa Rusa,dumbbell,load,glutes,hamstrings,1,0,1,carga,https://static.exercisedb.dev/media/UHJlbu3.gif,same,
+abductores,Hip abduction machine,Máquina de Abductores,machine,load,glute-med,,0,0,1,carga,https://static.exercisedb.dev/media/CHpahtl.gif,same,
+aductores,Hip adduction machine,Máquina de Aductores,machine,load,adductors,,0,0,1,carga,https://static.exercisedb.dev/media/oHsrypV.gif,same,
+talones-pie,Standing calf raise,Elevación de Talones de Pie,machine,load,calves,,0,0,1,carga,https://static.exercisedb.dev/media/ykUOVze.gif,same,
+talones-sentado,Seated calf raise,Elevación de Talones Sentado,machine,load,calves,,0,0,1,carga,https://static.exercisedb.dev/media/bOOdeyc.gif,same,
+talones-prensa,Leg press calf raise,Elevación de Talones en la Prensa,legpress,load,calves,,0,0,1,carga,https://static.exercisedb.dev/media/ykHcWme.gif,same,
+crunch-polea,Cable crunch,Crunch en Polea,cable,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/WW95auq.gif,same,
+crunch-floor,Crunch,Abdominales en el Suelo,bodyload,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/TFqbd8t.gif,same,
+crunch-machine,Machine crunch,Crunch en Máquina,machine,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/eXFXCY0.gif,same,
+sit-up,Sit-up,Abdominales Completos,bodyload,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/Bn6TXyO.gif,same,
+elev-piernas,Lying leg raise,Elevación de Piernas Tumbado,heels,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/WhuFnR7.gif,similar,
+hanging-leg-raise,Hanging leg raise,Elevación de Piernas Colgado,bodyload,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/I3tsCnC.gif,same,
+ab-wheel,Ab wheel rollout,Rueda Abdominal,bodyload,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/NAgVB3t.gif,same,
+rockies,Weighted lying leg raise,Rockies con Peso,dumbbell,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/WhuFnR7.gif,similar,
+plank,Plank,Plancha,bodyweight,time,abs,obliques,0,0,0,carga,https://static.exercisedb.dev/media/VBAWRPG.gif,similar,
+plancha-lateral,Side plank,Plancha Lateral,bodyweight,time,obliques,,0,1,0,carga,https://static.exercisedb.dev/media/5VXmnV5.gif,similar,
+russian-twist,Russian twist,Giros Rusos,dumbbell,load,obliques,abs,0,0,1,carga,https://static.exercisedb.dev/media/YIUAtYf.gif,same,
+woodchop-cable,Cable woodchop,Leñador en Polea,cable,load,obliques,abs,0,1,2,carga,https://static.exercisedb.dev/media/aVs3BR3.gif,similar,
+pallof-press,Pallof press,Press Pallof en Polea,cable,load,obliques,abs,0,1,2,carga,https://static.exercisedb.dev/media/9pa4H5m.gif,similar,
+bench-close-dumbbell,Close-grip dumbbell press,Press Agarre Cerrado con Mancuernas,dumbbell,load,triceps,chest front-delts,1,0,2,carga,https://static.exercisedb.dev/media/7jGOBF3.gif,same,1228
+bench-close-smith,Smith machine close-grip bench press,Press de Banca Agarre Cerrado en Smith,legpress,load,triceps,chest front-delts,1,0,1,carga,https://static.exercisedb.dev/media/WcHl7ru.gif,same,598
+bench-pin,Barbell pin press,Press de Banca con Topes,barbell,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/bndCa3Q.gif,same,1436
+decline-dumbbell,Decline dumbbell press,Press Declinado con Mancuernas,dumbbell,load,chest,triceps front-delts,1,0,2,carga,https://static.exercisedb.dev/media/DwhEmmE.gif,same,186
+decline-machine,Plate-loaded decline press,Press Declinado en Máquina con Discos,legpress,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/vsVoPHt.gif,same,1831
+fly-incline-dumbbell,Incline dumbbell fly,Aperturas Inclinadas con Mancuernas,dumbbell,load,chest,front-delts,0,0,2,carga,https://static.exercisedb.dev/media/ESOd5Pl.gif,same,308
+fly-decline-dumbbell,Decline dumbbell fly,Aperturas Declinadas con Mancuernas,dumbbell,load,chest,front-delts,0,0,2,carga,https://static.exercisedb.dev/media/xXm4nYq.gif,same,239
+cable-fly-decline,Decline bench cable fly,Aperturas Declinadas en Polea,cable,load,chest,front-delts,0,0,2,carga,https://static.exercisedb.dev/media/7saC5zz.gif,same,1691
+cable-press-incline,Incline cable press,Press Inclinado en Polea,cable,load,chest,triceps front-delts,1,0,2,carga,https://static.exercisedb.dev/media/Vh0GsK4.gif,same,1660
+cable-press-decline,Decline cable press,Press Declinado en Polea,cable,load,chest,triceps front-delts,1,0,2,carga,https://static.exercisedb.dev/media/2Pya1cP.gif,same,1656
+push-up-incline,Incline push-ups,Flexiones Inclinadas,bodyload,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/B1EVP9F.gif,same,1111
+push-up-decline,Decline push-ups,Flexiones Declinadas,bodyload,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/i5cEhka.gif,same,1112
+push-up-diamond,Diamond push-ups,Flexiones Diamante,bodyload,load,triceps,chest front-delts,1,0,1,carga,https://static.exercisedb.dev/media/soIB2rj.gif,same,386
+push-up-close,Close-grip push-ups,Flexiones Agarre Cerrado,bodyload,load,triceps,chest front-delts,1,0,1,carga,https://static.exercisedb.dev/media/x6KpKpq.gif,same,1086
+push-up-wide,Wide push-ups,Flexiones Manos Abiertas,bodyload,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/JmMVpR3.gif,same,1964
+push-up-knees,Knee push-ups,Flexiones de Rodillas,bodyload,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/ZOuKWir.gif,same,1218
+push-up-clap,Clap push-ups,Flexiones con Palmada,bodyload,load,chest,triceps front-delts,1,0,1,carga,https://static.exercisedb.dev/media/wigSg76.gif,same,1554
+push-up-trx,TRX push-ups,Flexiones en TRX,bodyload,load,chest,triceps front-delts abs,1,0,1,carga,https://static.exercisedb.dev/media/IaGQCrC.gif,same,927
+push-up-handstand,Handstand push-ups,Flexiones en Vertical,bodyload,load,front-delts,triceps side-delts,1,0,1,carga,https://static.exercisedb.dev/media/rQxwMxO.gif,same,282
+push-up-hindu,Hindu push-ups,Flexiones Hindúes,bodyload,load,chest,front-delts triceps,1,0,1,carga,https://static.exercisedb.dev/media/epOSYUZ.gif,same,1080
+push-press-dumbbell,Dumbbell push press,Push Press con Mancuernas,dumbbell,load,front-delts,triceps side-delts quads,1,0,2,carga,https://static.exercisedb.dev/media/FS63wTN.gif,same,478
+ohp-dumbbell-one-arm,One-arm dumbbell shoulder press,Press de Hombro con Mancuerna a Un Brazo,dumbbell,load,front-delts,triceps side-delts,1,1,2,carga,https://static.exercisedb.dev/media/1TkiAFK.gif,same,1968
+clean-press-barbell,Barbell clean and press,Cargada y Press con Barra,barbell,load,front-delts,glutes quads mid-back triceps,1,0,1,carga,https://static.exercisedb.dev/media/SGY8Zui.gif,same,1901
+front-raise-barbell,Barbell front raise,Vuelos Frontales con Barra,barbell,load,front-delts,,0,0,1,carga,https://static.exercisedb.dev/media/b2Uoz54.gif,same,256
+front-raise-cable,Cable front raise,Vuelos Frontales en Polea,cable,load,front-delts,,0,0,1,carga,https://static.exercisedb.dev/media/mTT3KLn.gif,same,1745
+front-raise-plate,Plate front raise,Vuelos Frontales con Disco,dumbbell,load,front-delts,,0,0,1,carga,https://static.exercisedb.dev/media/e4aFmFY.gif,same,254
+lateral-to-front-raise,Lateral-to-front dumbbell raise,Vuelos Laterales a Frontales con Mancuernas,dumbbell,load,side-delts,front-delts,0,0,2,carga,https://static.exercisedb.dev/media/xMjBKwn.gif,same,351
+upright-row-dumbbell,Dumbbell upright row,Remo al Mentón con Mancuernas,dumbbell,load,side-delts,mid-back biceps,1,0,2,carga,https://static.exercisedb.dev/media/ainizkb.gif,same,694
+upright-row-smith,Smith machine upright row,Remo al Mentón en Smith,legpress,load,side-delts,mid-back biceps,1,0,1,carga,https://static.exercisedb.dev/media/1DN3iz4.gif,same,691
+rear-delt-row-dumbbell,One-arm dumbbell rear delt row,Remo para Deltoides Posterior con Mancuerna a Un Brazo,dumbbell,load,rear-delts,mid-back biceps,1,1,2,carga,https://static.exercisedb.dev/media/EKXOMEh.gif,same,1227
+rear-delt-fly-cable,Cable rear delt fly,Vuelos Posteriores en Polea,cable,load,rear-delts,mid-back,0,0,2,carga,https://static.exercisedb.dev/media/aqvSOQE.gif,same,822
+rear-delt-fly-incline,Incline bench rear delt fly,Vuelos Posteriores en Banco Inclinado,dumbbell,load,rear-delts,mid-back,0,0,2,carga,https://static.exercisedb.dev/media/EAs3xL9.gif,same,828
+scaption-dumbbell,Dumbbell scaption,Elevación en Plano Escapular con Mancuernas,dumbbell,load,side-delts,front-delts,0,0,2,carga,https://static.exercisedb.dev/media/AQ0mC4Y.gif,same,1602
+external-rotation-cable,Cable external rotation,Rotación Externa en Polea,cable,load,rear-delts,,0,1,2,carga,https://static.exercisedb.dev/media/FWdVhcW.gif,same,142
+internal-rotation-cable,Cable internal rotation,Rotación Interna en Polea,cable,load,,,0,1,2,carga,https://static.exercisedb.dev/media/YPoVrBi.gif,same,1728
+external-rotation-dumbbell,Lying dumbbell external rotation,Rotación Externa Tumbado con Mancuerna,dumbbell,load,rear-delts,,0,1,2,carga,https://static.exercisedb.dev/media/bmBf7LN.gif,same,406
+pull-up-wide,Wide-grip pull-ups,Dominadas Agarre Abierto,bodyload,load,lats,biceps mid-back,1,0,1,carga,https://static.exercisedb.dev/media/Qqi7bko.gif,same,1695
+pull-up-archer,Archer pull-ups,Dominadas Arquero,bodyload,load,lats,biceps mid-back,1,1,2,carga,https://static.exercisedb.dev/media/72BC5Za.gif,same,1545
+muscle-up,Muscle-up,Muscle-up,bodyload,load,lats,biceps triceps chest,1,0,1,carga,https://static.exercisedb.dev/media/yJUHKTn.gif,same,423
+pulldown-neutral,Neutral-grip lat pulldown,Jalón al Pecho Agarre Neutro,machine,load,lats,biceps mid-back,1,0,1,carga,https://static.exercisedb.dev/media/rkg41Fb.gif,same,1136
+pulldown-one-arm,One-arm lat pulldown,Jalón al Pecho a Un Brazo,cable,load,lats,biceps mid-back,1,1,2,carga,https://static.exercisedb.dev/media/U5INZY6.gif,same,1972
+pullover-rope,Rope straight-arm pulldown,Pull Over en Polea con Cuerda,cable,load,lats,,0,0,1,carga,https://static.exercisedb.dev/media/DT14T9T.gif,same,629
+row-barbell-underhand,Underhand barbell row,Remo con Barra Agarre Supino,barbell,load,mid-back,lats biceps rear-delts,1,0,1,carga,https://static.exercisedb.dev/media/SzX3uzM.gif,same,84
+row-pendlay,Pendlay row,Remo Pendlay,barbell,load,mid-back,lats biceps rear-delts,1,0,1,carga,https://static.exercisedb.dev/media/r0z6xzQ.gif,same,448
+row-cable-one-arm,One-arm cable row,Remo en Polea a Un Brazo,cable,load,mid-back,lats biceps rear-delts,1,1,2,carga,https://static.exercisedb.dev/media/vpp9Ku2.gif,same,1621
+row-cable-high,High cable row,Remo Alto en Polea,cable,load,mid-back,lats rear-delts biceps,1,0,1,carga,https://static.exercisedb.dev/media/ZSJNetl.gif,same,1718
+row-plate-loaded,Plate-loaded seated row,Remo Sentado en Máquina con Discos,legpress,load,mid-back,lats biceps rear-delts,1,0,1,carga,https://static.exercisedb.dev/media/IGjKj1v.gif,same,1725
+row-renegade,Kettlebell renegade row,Remo Renegado con Pesas Rusas,dumbbell,load,mid-back,lats biceps abs,1,1,2,carga,https://static.exercisedb.dev/media/b9kqlBy.gif,same,490
+row-trx,TRX row,Remo en TRX,bodyload,load,mid-back,lats biceps rear-delts,1,0,1,carga,https://static.exercisedb.dev/media/4OaumBr.gif,same,959
+rack-pull,Rack pull,Peso Muerto desde Soportes,barbell,load,mid-back,glutes hamstrings forearms,1,0,1,carga,https://static.exercisedb.dev/media/za9Ni4z.gif,same,484
+reverse-hyper,Reverse hyperextension,Hiperextensión Inversa en Banco,bodyload,load,glutes,hamstrings,0,0,1,carga,https://static.exercisedb.dev/media/OrETs32.gif,same,1809
+curl-hammer-rope,Rope hammer curl,Curl Martillo en Polea con Cuerda,cable,load,biceps,forearms,0,0,1,carga,https://static.exercisedb.dev/media/HPlPoQA.gif,same,275
+curl-spider-ez,EZ bar spider curl,Curl Araña con Barra EZ,ez,load,biceps,,0,0,1,carga,https://static.exercisedb.dev/media/Ye5Qxb0.gif,same,1465
+curl-zottman,Zottman curl,Curl Zottman,dumbbell,load,biceps,forearms,0,0,2,carga,https://static.exercisedb.dev/media/kXaIn5A.gif,same,1683
+curl-lying-dumbbell,Lying dumbbell curl,Curl Tumbado con Mancuernas,dumbbell,load,biceps,,0,0,2,carga,https://static.exercisedb.dev/media/KUaZst7.gif,same,1530
+curl-concentration-cable,Cable concentration curl,Curl Concentrado en Polea,cable,load,biceps,,0,1,2,carga,https://static.exercisedb.dev/media/NvfE43H.gif,same,1109
+curl-machine,Machine biceps curl,Curl de Bíceps en Máquina,machine,load,biceps,,0,0,1,carga,https://static.exercisedb.dev/media/q6y3OhV.gif,same,1424
+preacher-dumbbell-one-arm,One-arm dumbbell preacher curl,Curl Predicador con Mancuerna a Un Brazo,dumbbell,load,biceps,,0,1,2,carga,https://static.exercisedb.dev/media/jivWf8n.gif,same,584
+curl-reverse-barbell,Barbell reverse curl,Curl Inverso con Barra Recta,barbell,load,forearms,biceps,0,0,1,carga,https://static.exercisedb.dev/media/xNrS20v.gif,same,1290
+curl-reverse-cable,Cable reverse curl,Curl Inverso en Polea,cable,load,forearms,biceps,0,0,1,carga,https://static.exercisedb.dev/media/eOG0r6v.gif,same,914
+wrist-curl-barbell,Barbell wrist curl,Curl de Muñeca con Barra,barbell,load,forearms,,0,0,1,carga,https://static.exercisedb.dev/media/6kSxYnw.gif,same,51
+wrist-extension-barbell,Barbell wrist extension,Extensión de Muñeca con Barra,barbell,load,forearms,,0,0,1,carga,https://static.exercisedb.dev/media/qDnGfDb.gif,same,48
+wrist-curl-cable,Cable wrist curl,Curl de Muñeca en Polea,cable,load,forearms,,0,0,1,carga,https://static.exercisedb.dev/media/LrV4s90.gif,same,1771
+wrist-roller,Wrist roller,Rodillo de Muñeca,dumbbell,load,forearms,,0,0,1,carga,https://static.exercisedb.dev/media/bd5b860.gif,same,623
+triceps-pushdown-rope,Rope triceps pushdown,Extensión de Tríceps en Polea con Cuerda,cable,load,triceps,,0,0,1,carga,https://static.exercisedb.dev/media/dU605di.gif,same,1185
+triceps-pushdown-one-arm,One-arm cable pushdown,Extensión de Tríceps en Polea a Un Brazo,cable,load,triceps,,0,1,2,carga,https://static.exercisedb.dev/media/qRZ5S1N.gif,same,803
+triceps-kickback-cable,Cable triceps kickback,Patada de Tríceps en Polea,cable,load,triceps,,0,1,2,carga,https://static.exercisedb.dev/media/HEJ6DIX.gif,same,1509
+triceps-machine,Machine triceps extension,Extensión de Tríceps en Máquina,machine,load,triceps,,0,0,1,carga,https://static.exercisedb.dev/media/Ser9eQp.gif,same,661
+skullcrusher-dumbbell,Dumbbell skullcrusher,Rompecráneos con Mancuernas,dumbbell,load,triceps,,0,0,2,carga,https://static.exercisedb.dev/media/mpKZGWz.gif,same,245
+skullcrusher-barbell,Barbell skullcrusher,Rompecráneos con Barra Recta,barbell,load,triceps,,0,0,1,carga,https://static.exercisedb.dev/media/h8LFzo9.gif,same,1480
+triceps-overhead-ez,Overhead EZ bar triceps extension,Extensión de Tríceps Sobre Cabeza con Barra EZ,ez,load,triceps,,0,0,1,carga,https://static.exercisedb.dev/media/iaapw0g.gif,same,1519
+jm-press,JM press,Press JM,barbell,load,triceps,chest front-delts,1,0,1,carga,https://static.exercisedb.dev/media/ZsiqXYa.gif,same,1302
+tate-press,Tate press,Press Tate con Mancuernas,dumbbell,load,triceps,,0,0,2,carga,https://static.exercisedb.dev/media/s5PdDyY.gif,same,1824
+body-up,Body-ups,Plancha a Flexión,bodyload,load,triceps,chest abs,1,0,1,carga,https://static.exercisedb.dev/media/U6G2gk9.gif,same,112
+squat-box-barbell,Barbell box squat,Sentadilla al Cajón con Barra,barbell,load,quads,glutes hamstrings,1,0,1,carga,https://static.exercisedb.dev/media/W9pFVv1.gif,same,397
+squat-overhead,Overhead squat,Sentadilla con Barra Sobre la Cabeza,barbell,load,quads,glutes front-delts,1,0,1,carga,https://static.exercisedb.dev/media/gfk9kD4.gif,same,441
+squat-hack-barbell,Barbell hack squat,Sentadilla Hack con Barra,barbell,load,quads,glutes,1,0,1,carga,https://static.exercisedb.dev/media/5VCj6iH.gif,same,43
+squat-pistol,Pistol squat,Sentadilla Pistola,bodyload,load,quads,glutes,1,1,2,carga,https://static.exercisedb.dev/media/nqs5HGV.gif,same,456
+squat-split-smith,Smith machine split squat,Sentadilla Dividida en Smith,legpress,load,quads,glutes,1,1,2,carga,https://static.exercisedb.dev/media/wWFspEi.gif,same,1593
+lunge-barbell,Barbell lunge,Estocadas con Barra,barbell,load,quads,glutes,1,1,2,carga,https://static.exercisedb.dev/media/t8iSghb.gif,same,46
+lunge-reverse-barbell,Barbell reverse lunge,Estocada Inversa con Barra,barbell,load,quads,glutes,1,1,2,carga,https://static.exercisedb.dev/media/VaP75jl.gif,same,1830
+lunge-bodyweight,Bodyweight lunge,Estocadas sin Peso,bodyload,load,quads,glutes,1,1,2,carga,https://static.exercisedb.dev/media/kMzUs9Y.gif,same,1324
+bulgarian-bodyweight,Bodyweight Bulgarian split squat,Sentadilla Búlgara sin Peso,bodyload,load,quads,glutes,1,1,2,carga,https://static.exercisedb.dev/media/6YUfHPL.gif,same,988
+split-squat-bodyweight,Bodyweight split squat,Sentadilla Dividida sin Peso,bodyload,load,quads,glutes,1,1,2,carga,https://static.exercisedb.dev/media/9E25EOx.gif,same,991
+leg-press-wide,Wide-stance leg press,Prensa de Piernas Pies Abiertos,legpress,load,quads,glutes adductors,1,0,1,carga,https://static.exercisedb.dev/media/tj41Nu6.gif,same,374
+high-pull-kettlebell,Kettlebell sumo high pull,Jalón Alto Sumo con Pesa Rusa,dumbbell,load,mid-back,side-delts glutes hamstrings,1,0,1,carga,https://static.exercisedb.dev/media/8ARQ9Hw.gif,same,1970
+pull-through-cable,Cable pull-through,Pull Through en Polea,cable,load,glutes,hamstrings,1,0,1,carga,https://static.exercisedb.dev/media/OM46QHm.gif,same,1751
+glute-bridge-march,Glute bridge march,Puente de Glúteos con Marcha,bodyload,load,glutes,hamstrings abs,0,1,2,carga,https://static.exercisedb.dev/media/GibBPPg.gif,same,1103
+hip-abduction-lying,Side-lying hip abduction,Abducción de Cadera Tumbado de Lado,bodyload,load,glute-med,,0,1,2,carga,https://static.exercisedb.dev/media/7WaDzyL.gif,same,1202
+hip-adduction-cable,Cable hip adduction,Aducción de Cadera en Polea,cable,load,adductors,,0,1,2,carga,https://static.exercisedb.dev/media/hBGWILP.gif,same,1724
+thruster-barbell,Barbell thruster,Thruster con Barra,barbell,load,quads,glutes front-delts triceps,1,0,1,carga,https://static.exercisedb.dev/media/f7Y9eDZ.gif,same,650
+calf-hack,Hack machine calf raise,Elevación de Talones en Máquina Hack,legpress,load,calves,,0,0,1,carga,https://static.exercisedb.dev/media/2ORFMoR.gif,same,148
+calf-seated-dumbbell,Seated dumbbell calf raise,Elevación de Talones Sentado con Mancuernas,dumbbell,load,calves,,0,0,2,carga,https://static.exercisedb.dev/media/r29jP7S.gif,same,1620
+calf-one-leg,One-leg calf raise,Elevación de Talón a Una Pierna,bodyload,load,calves,,0,1,2,carga,https://static.exercisedb.dev/media/0jp9Rlz.gif,same,702
+calf-bodyweight,Bodyweight calf raise,Elevación de Talones sin Peso,bodyload,load,calves,,0,0,1,carga,https://static.exercisedb.dev/media/bJYHBIN.gif,same,1243
+crunch-decline,Decline crunch,Abdominales en Banco Declinado,bodyload,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/9Ap7miY.gif,same,171
+crunch-ball,Stability ball crunch,Abdominales en Pelota,bodyload,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/MCUhf1F.gif,same,165
+crunch-reverse,Reverse crunch,Crunch Inverso,bodyload,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/nCU1Ekp.gif,same,1772
+crunch-bicycle,Bicycle crunch,Abdominales en Bicicleta,bodyload,load,abs,obliques,0,1,2,carga,https://static.exercisedb.dev/media/1ZFqTDN.gif,same,1412
+dead-bug,Dead bug,Bicho Muerto,bodyload,load,abs,,0,1,2,carga,https://static.exercisedb.dev/media/iny3m5y.gif,same,178
+heel-touches,Heel touches,Toques de Talón,bodyload,load,obliques,abs,0,1,2,carga,https://static.exercisedb.dev/media/qaZVsGk.gif,same,1411
+leg-raise-decline,Decline bench leg raise,Elevación de Piernas en Banco Declinado,bodyload,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/eVxAzgz.gif,same,1889
+side-bend-dumbbell,Dumbbell side bend,Flexión Lateral con Mancuerna,dumbbell,load,obliques,,0,1,2,carga,https://static.exercisedb.dev/media/IpONWYv.gif,same,1650
+ab-rollout-barbell,Barbell ab rollout,Rueda Abdominal con Barra,bodyload,load,abs,,0,0,1,carga,https://static.exercisedb.dev/media/7M66AVi.gif,same,41
+mountain-climbers,Mountain climbers,Escaladores,bodyweight,time,abs,quads,0,0,0,carga,https://static.exercisedb.dev/media/RJgzwny.gif,same,996
+l-sit,L-sit,L-Sit,bodyweight,time,abs,quads triceps,0,0,0,carga,https://static.exercisedb.dev/media/UpWmA5E.gif,same,1852
+plank-shoulder-tap,Plank shoulder taps,Plancha con Toques de Hombro,bodyweight,time,abs,obliques front-delts,0,0,0,carga,https://static.exercisedb.dev/media/yRpV5TC.gif,same,1091
+landmine-rotation,Landmine rotation,Rotación con Landmine,tbar,load,obliques,abs front-delts,0,0,1,carga,https://static.exercisedb.dev/media/QYysSLV.gif,same,1779
+burpees,Burpees,Burpees,bodyload,load,quads,chest triceps,1,0,1,carga,https://static.exercisedb.dev/media/dK9394r.gif,same,132
+bear-crawl,Bear crawl,Caminata del Oso,bodyweight,time,abs,front-delts quads,0,0,0,carga,https://static.exercisedb.dev/media/0Yz8WdV.gif,same,57

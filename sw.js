@@ -1,7 +1,7 @@
 // Offline support. Change VERSION with every release so phones get the new files.
-const VERSION = 'carga-7';
+const VERSION = 'carga-8';
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/routine.json',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/routine.json', 'data/exercises.json',
   'js/app.js', 'js/store.js', 'js/db.js', 'js/ui.js', 'js/timer.js', 'js/native.js', 'js/equipment.js', 'js/progression.js', 'js/stats.js', 'js/bodymap.js', 'js/charts.js',
   'js/views/home.js', 'js/views/train.js', 'js/views/history.js', 'js/views/progress.js', 'js/views/routine.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',

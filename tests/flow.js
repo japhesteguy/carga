@@ -1,7 +1,7 @@
 // Uses the app like a person would and checks the result. Localhost only, ERASES this browser's data.
 // Browser console: (await import('./tests/flow.js')).flow()
 import { simulate } from './simulate.js';
-import { S, load, app, backupData, checkBackup, restore, addBackup, planMerge, target, slotOf, startWorkout, exOf, stallOf } from '../js/store.js';
+import { S, load, save, app, backupData, checkBackup, restore, addBackup, planMerge, target, slotOf, startWorkout, exOf, stallOf } from '../js/store.js';
 import { getWorkouts, getKV } from '../js/db.js';
 
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
@@ -231,6 +231,40 @@ export async function flow() {
   await click('[data-act="edit-past"][data-warm="1"]');
   check('a past warm-up has no RPE', [$('#sheet h2').textContent, !!$('#edit-set [name="rpe"]')], ['Warm-up set', false]);
   await click('#sheet [data-act="close-sheet"]');
+
+  // The exercise library: found in either language, with units that suit the exercise
+  const find = async (text) => { $('#sheet .search').value = text; $('#sheet .search').dispatchEvent(new Event('input')); await wait(); return [...document.querySelectorAll('#ex-list [data-id]')].map((x) => x.dataset.id); };
+  await go('plan/d1');
+  const before1 = JSON.stringify(S.routine);
+  await click('[data-act="add-slot"]');
+  check('the library has every exercise once', (await find('')).length, new Set([...Object.keys(S.library), ...Object.keys(S.routine.exercises)]).size);
+  check('search in English and in Spanish', [(await find('zottman curl')).length, (await find('press banca barra')).includes('bench-barbell')], [1, true]);
+  await find('plank'); await click('#ex-list [data-id="plank"]', 120);
+  const added = S.routine.days[0].slots.at(-1);
+  check('a timed exercise starts in seconds', [added.ex, added.lo, added.hi, added.rpe], ['plank', 30, 30, null]);
+  check('the routine keeps its own copy', (await getKV('routine')).exercises.plank, { id: 'plank', ...(({ id, en, gif, similar, ...e }) => e)(S.library.plank) });
+  await click('#sheet [data-act="close-sheet"]');
+  check('both sides only when there are two', [...document.querySelectorAll('.list small')].at(-1).textContent, '3 sets, 0:30');
+  await go('exercise/plank'); await click('[data-act="gif"]');
+  check('the GIF comes from ExerciseDB, with credit', [$('.gif img').src, $('#sheet .credit a').textContent], [`https://static.exercisedb.dev/media/${S.library.plank.gif}.gif`, 'AscendAPI (ExerciseDB)']);
+  await click('#sheet [data-act="close-sheet"]');
+  S.routine = JSON.parse(before1); await save('routine');
+
+  // The GIF on the workout screen: there without a tap, kept while logging, and a reload icon when it can't load
+  await startWorkout('d1'); await go('train');
+  const gif = $('.demo img'), first = S.active.entries[0].exId;
+  check('the GIF is there without a tap', gif.src, `https://static.exercisedb.dev/media/${S.library[first].gif}.gif`);
+  check('with its credit', $('.demo figcaption').textContent, 'GIF: AscendAPI (ExerciseDB)');
+  const reload = () => getComputedStyle($('.demo .round')).visibility;
+  gif.onerror(); check('no connection shows the reload icon', reload(), 'visible');
+  await click('[data-act="reload-gif"]', 0); check('a tap loads it again', [reload(), $('.demo img') === gif], ['hidden', true]);
+  gif.onerror(); window.dispatchEvent(new Event('online')); check('so does getting signal back', reload(), 'hidden');
+  $('.train-main').scrollTop = 40; const y = $('.train-main').scrollTop;
+  await click('[data-act="log"]');
+  check('logging keeps the GIF and the scroll', [$('.demo img') === gif, $('.train-main').scrollTop], [true, y]);
+  await click('[data-act="exercise-list"]'); await click('#sheet [data-act="jump"][data-i="1"]');
+  check('the next exercise has its own', [$('.demo').dataset.id, $('.demo img') === gif], [S.active.entries[1].exId, false]);
+  S.active = null; await save('active'); await go('home');
 
   // Lighter week
   const clock = Date.now;

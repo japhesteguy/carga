@@ -1,7 +1,8 @@
 // Shared interface pieces: text helpers, icons, bottom sheet, messages, pickers.
-import { exs, eq } from './store.js';
+import { S, exs, eq, adopt } from './store.js';
 import { CABLE, cablePlate, fmt, setupHint, weightText, EQUIP_NAMES } from './equipment.js';
 import { MUSCLES } from './stats.js';
+import { isAndroid } from './native.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -31,6 +32,7 @@ const P = {
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', list: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   swap: '<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>', trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8.5 20h7M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+  reload: '<path d="M19 12a7 7 0 1 1-2.2-5.1L19 9"/><path d="M19 4.5V9h-4.5"/>',
   trash: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
 };
 export const icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name]}</svg>`;
@@ -151,31 +153,66 @@ export function stackDrawing(ex, w) {
   return `<button class="stack" data-act="pick-weight" aria-label="${esc(setupHint(ex, w, eq()))}"><svg viewBox="0 0 62 120">${bars}<line x1="38" x2="56" y1="${y}" y2="${y}"/><circle cx="57" cy="${y}" r="3.6"/></svg></button>`;
 }
 
-/** Searchable exercise list. first: ids shown at the top. */
+// GIFs stay at ExerciseDB. Its terms forbid keeping copies, so they need internet and the Android app, which has none, goes without.
+const GIFS = 'https://static.exercisedb.dev/media/';
+export const hasGif = (id) => !isAndroid && !!S.library[id]?.gif;
+export const webLink = (text, url) => (isAndroid ? `${text} (${url.replace('https://', '')})` : `<a href="${url}" target="_blank" rel="noopener">${text}</a>`);
+export function gifSheet(id) {
+  const { gif, similar, en } = S.library[id];
+  const name = exs()[id]?.name ?? S.library[id].name;
+  openSheet(`${sheetHead(name, norm(en) === norm(name) ? '' : en)}<div class="gif"><img src="${GIFS}${gif}.gif" width="180" height="180" alt="${esc(en)}" referrerpolicy="no-referrer"></div>
+    ${similar ? '<p class="muted small">This GIF shows a similar variation, not exactly this exercise.</p>' : ''}<p class="muted small credit">GIF: ${webLink('AscendAPI (ExerciseDB)', 'https://ascendapi.com')}</p>`);
+  const img = dlg().querySelector('.gif img');
+  img.onerror = () => { img.parentElement.innerHTML = '<p>The GIF could not load. It needs internet.</p>'; };
+}
+
+/** The GIF on the workout screen. The image starts empty: keepDemo decides whether to load it. */
+export const demo = (id) => (hasGif(id) ? `<figure class="demo" data-id="${esc(id)}"><div><img width="180" height="180" alt="${esc(S.library[id].en)}" referrerpolicy="no-referrer"><button class="round" data-act="reload-gif" aria-label="No connection. Load the GIF again">${icon('reload')}</button></div>
+  <figcaption class="credit">${S.library[id].similar ? 'Similar variation. ' : ''}GIF: ${webLink('AscendAPI (ExerciseDB)', 'https://ascendapi.com')}</figcaption></figure>` : '');
+const GIF_WAIT = 12000; // with a weak signal nothing fails, it just never arrives
+export function loadDemo(el = document.querySelector('.demo')) {
+  if (!el) return;
+  const img = el.querySelector('img');
+  const failed = (on) => { clearTimeout(el.wait); el.classList.toggle('failed', on); };
+  failed(false);
+  el.wait = setTimeout(() => failed(true), GIF_WAIT);
+  img.onload = () => failed(false);
+  img.onerror = () => failed(true);
+  img.src = `${GIFS}${S.library[el.dataset.id].gif}.gif`;
+}
+/** Every tap redraws the screen. The same exercise keeps its GIF, so it doesn't restart or load again. */
+export function keepDemo(old) {
+  const el = document.querySelector('.demo');
+  if (el && old?.dataset.id === el.dataset.id) el.replaceWith(old); else loadDemo(el);
+}
+
+/** Searchable list of the routine's exercises and the rest of the library. first: ids shown at the top. */
 export function exerciseSheet(title, { first = [], allowNew = false } = {}) {
   return new Promise((resolve) => {
     let out = null;
-    const all = Object.values(exs()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    const row = (e) => `<button class="row" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><small>${EQUIP_NAMES[e.equip]}${e.primary ? `, ${MUSCLES[e.primary].toLowerCase()}` : ''}</small></span></button>`;
+    const names = new Set(Object.values(exs()).map((e) => norm(e.name)));
+    const all = [...Object.values(exs()), ...Object.values(S.library).filter((e) => !exs()[e.id] && !names.has(norm(e.name)))].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    const english = (e) => S.library[e.id]?.en ?? '';
+    const row = (e) => `<button class="row" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><small>${english(e) ? `${esc(english(e))}<br>` : ''}${EQUIP_NAMES[e.equip]}${e.primary ? `, ${MUSCLES[e.primary].toLowerCase()}` : ''}</small></span></button>`;
     openSheet(`${sheetHead(title)}<input class="search" type="search" placeholder="Search exercises" aria-label="Search exercises"><div class="list" id="ex-list"></div>${allowNew ? '<button class="btn" id="ex-new">Create a new exercise</button>' : ''}`, { closed: () => resolve(out) });
     const list = document.getElementById('ex-list');
     const input = dlg().querySelector('input');
     const draw = () => {
-      const q = norm(input.value);
+      const q = norm(input.value), words = q.split(/\s+/);
       const top = q ? [] : first.map((id) => exs()[id]).filter(Boolean);
-      const rest = all.filter((e) => !top.includes(e) && norm(e.name).includes(q));
+      const rest = all.filter((e) => !top.includes(e) && words.every((w) => norm(`${e.name} ${english(e)}`).includes(w)));
       list.innerHTML = `${top.length ? `<h3>Suggested</h3>${top.map(row).join('')}<h3>All exercises</h3>` : ''}${rest.map(row).join('') || '<p class="muted">No exercise with that name.</p>'}`;
     };
     input.oninput = draw;
     draw();
-    list.onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) { out = b.dataset.id; closeSheet(); } };
+    list.onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) { out = b.dataset.id; adopt(out); closeSheet(); } };
     if (allowNew) document.getElementById('ex-new').onclick = () => { out = 'new'; closeSheet(); };
   });
 }
 export const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 export const warmText = (slot, ex) => (slot.warm?.length && ex.kind === 'load' ? ` + ${slot.warm.length} warm-up` : '');
-export const rangeText = (e) => (e.kind === 'max' ? 'to failure' : e.kind === 'time' ? `${mmss(e.hi)} per side` : `${e.lo}–${e.hi}${e.kind === 'distance' ? ' m' : ' reps'}`);
+export const rangeText = (e) => (e.kind === 'max' ? 'to failure' : e.kind === 'time' ? `${mmss(e.hi)}${e.uni === false ? '' : ' per side'}` : `${e.lo}–${e.hi}${e.kind === 'distance' ? ' m' : ' reps'}`);
 export function rpeText(caps) {
   if (!caps?.length) return '';
   const first = caps[0], last = caps[caps.length - 1];

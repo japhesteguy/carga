@@ -49,6 +49,15 @@ class SameAsTheApp(unittest.TestCase):
         for ex_id, e in json.loads(app_file("data", "routine.json"))["exercises"].items():
             self.assertEqual(catalogue.get(ex_id), e, ex_id)
 
+    def test_the_app_has_the_same_catalogue(self):
+        app = json.loads(app_file("data", "exercises.json"))
+        english = {k: e["name"] for k, e in R.load_catalogue("en").items()}
+        self.assertEqual({k: e.pop("en") for k, e in app.items()}, english)
+        for e in app.values():
+            e.pop("gif", None)
+            e.pop("similar", None)
+        self.assertEqual(app, R.load_catalogue("es"))
+
     def test_bundled_routine_passes(self):
         self.assertEqual(R.check(json.loads(app_file("data", "routine.json")))[0], [])
 

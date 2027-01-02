@@ -39,12 +39,22 @@ export async function android() {
   fromAndroid({ type: 'back' }); await wait();
   check('back on Home leaves', sent.at(-1)?.type, 'leave');
 
+  // Exercises are all there, GIFs are not: the app has no internet
+  await go('plan/d1'); await click('[data-act="add-slot"]');
+  check('the library is there', document.querySelectorAll('#ex-list [data-id]').length >= Object.keys(S.library).length);
+  await click('#sheet [data-act="close-sheet"]');
+  await go(`exercise/${S.routine.days[0].slots[0].ex}`);
+  check('no GIFs', [Object.values(S.library).some((e) => e.gif), !!$('[data-act="gif"]')], [true, false]);
+  await go('settings');
+  check('no links that would do nothing', document.querySelectorAll('#main a').length, 0);
+
   // Automatic copies
   const copies = () => sent.filter((m) => m.type === 'backup');
   const newest = () => JSON.parse(copies().at(-1)?.text ?? '{"workouts":[]}');
   const train = async () => {
     await startWorkout('d1'); await go('train');
     S.active.entries[0].sets.push({ w: 20, reps: 8, rpe: 8, t: Date.now() });
+    check('no GIF and no reload icon that could never work', !$('.demo'));
     const before = copies().length;
     await save('active');
     check('a logged set is not a copy yet', copies().length, before);

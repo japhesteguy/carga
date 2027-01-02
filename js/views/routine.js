@@ -1,5 +1,5 @@
-import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, addBackup, planMerge, hasLogs, hasNewRoutine } from '../store.js';
-import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm, warmText } from '../ui.js';
+import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, addBackup, planMerge, hasLogs, hasNewRoutine, defaultSlot } from '../store.js';
+import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm, warmText, webLink } from '../ui.js';
 import { EQUIP_NAMES } from '../equipment.js';
 import { MUSCLES } from '../stats.js';
 import { WARM_UPS } from '../progression.js';
@@ -21,7 +21,7 @@ export function plan(dayId) {
   return `${topBar(`Día ${d.number}: ${d.name}`)}<p class="muted lead">Tap an exercise to change it.</p>
   <div class="list">${d.slots.map((s, i) => {
     const ex = exOf(s.ex);
-    return `<div class="row"><button class="grow" data-act="edit-slot" data-day="${d.id}" data-slot="${s.id}"><b>${esc(ex.name)}</b><small>${plural(s.sets, 'set')}${warmText(s, ex)}, ${rangeText({ ...s, kind: ex.kind })}${s.rpe ? `, ${rpeText(caps(s))}` : ''}${s.optional ? ', optional' : ''}</small></button>
+    return `<div class="row"><button class="grow" data-act="edit-slot" data-day="${d.id}" data-slot="${s.id}"><b>${esc(ex.name)}</b><small>${plural(s.sets, 'set')}${warmText(s, ex)}, ${rangeText({ ...s, kind: ex.kind, uni: ex.uni })}${s.rpe ? `, ${rpeText(caps(s))}` : ''}${s.optional ? ', optional' : ''}</small></button>
     <button class="round small" data-act="move-slot" data-day="${d.id}" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('up2')}</button><button class="round small" data-act="move-slot" data-day="${d.id}" data-i="${i}" data-d="1" aria-label="Move down" ${i < d.slots.length - 1 ? '' : 'disabled'}>${icon('down2')}</button></div>`;
   }).join('')}</div><button class="btn" data-act="add-slot" data-day="${d.id}">Add an exercise</button>`;
 }
@@ -92,7 +92,7 @@ function newExerciseSheet() {
       const f = new FormData(e.target);
       const name = f.get('name').trim();
       if (!name) return;
-      if (Object.values(exs()).some((x) => norm(x.name) === norm(name))) { toast('You already have an exercise with that name.'); return; }
+      if ([...Object.values(exs()), ...Object.values(S.library)].some((x) => norm(x.name) === norm(name))) { toast('You already have an exercise with that name.'); return; }
       const equip = f.get('equip'), uni = f.has('uni');
       const id = `own-${Date.now()}`;
       exs()[id] = { id, name, equip, kind: 'load', primary: f.get('primary'), secondary: [], compound: !!f.get('compound'), uni, mult: (equip === 'dumbbell' || uni) ? 2 : 1 };
@@ -120,7 +120,7 @@ export function settings() {
   <h2>Workout</h2><div class="card pad fields">${toggle('Sound when rest ends', 'sound', S.settings.sound).replace('<input', '<input data-change="sound"')}
     <label><span>Block starts on</span><input type="date" data-change="block-start" value="${esc(S.routine.block.start)}"></label></div>
   <h2>New routine</h2><div class="card pad"><p>Load a routine file. Exercises that stay keep their history and weights.</p><button class="btn" data-act="load-routine">Load routine file</button></div>
-  <p class="muted small">${plural(S.workouts.length, 'workout')} on this phone.</p>`;
+  <p class="muted small credit">${plural(S.workouts.length, 'workout')} on this phone. Some exercise names are adapted from ${webLink('wger', 'https://wger.de')}, ${webLink('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0')}.${isAndroid ? '' : ` GIFs come from ${webLink('AscendAPI (ExerciseDB)', 'https://ascendapi.com')} over the internet, when an exercise is on screen.`}</p>`;
 }
 
 export function afterSettings() {
@@ -181,7 +181,7 @@ export const routineActions = {
     if (!id) return;
     const ex = exOf(id);
     const used = S.routine.days.flatMap((x) => x.slots).find((s) => s.ex === id);
-    const base = used ? { ...used } : { sets: 3, lo: ex.kind === 'max' ? null : 10, hi: ex.kind === 'max' ? null : 12, rpe: ['max', 'time'].includes(ex.kind) ? null : [8, 9], rpeLast: ['max', 'time'].includes(ex.kind) ? null : 9, rest: 90, note: '' };
+    const base = used ? { ...used } : defaultSlot(ex);
     const slot = { ...base, id: `s${Date.now()}`, ex: id, alts: [], optional: false };
     dayOf(d.day).slots.push(slot);
     await save('routine'); app.render(); slotSheet(d.day, slot.id);

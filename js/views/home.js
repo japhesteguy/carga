@@ -93,7 +93,7 @@ export function day(id) {
     const ex = exOf(chosenEx(s));
     const t = target(s);
     if (!t.plan.sets) return '';
-    return `<button class="row" data-act="go" data-to="exercise/${ex.id}"><span class="grow"><b>${esc(ex.name)}</b><small>${plural(t.plan.sets, 'set')}${warmText(s, ex)}, ${rangeText({ ...s, kind: ex.kind })}${t.plan.caps ? `, ${rpeText(t.plan.caps)}` : ''}</small></span><span class="row-val">${['up', 'down'].includes(t.change) ? changeMark(t.change) : ''}${esc(targetText(ex, t))}</span></button>`;
+    return `<button class="row" data-act="go" data-to="exercise/${ex.id}"><span class="grow"><b>${esc(ex.name)}</b><small>${plural(t.plan.sets, 'set')}${warmText(s, ex)}, ${rangeText({ ...s, kind: ex.kind, uni: ex.uni })}${t.plan.caps ? `, ${rpeText(t.plan.caps)}` : ''}</small></span><span class="row-val">${['up', 'down'].includes(t.change) ? changeMark(t.change) : ''}${esc(targetText(ex, t))}</span></button>`;
   };
   const opt = d.slots.filter((s) => s.optional);
   return `${topBar(`Día ${d.number}: ${d.name}`)}

@@ -8,7 +8,8 @@ const DAY = 86400000;
 const DEFAULT_SETTINGS = { equipment: DEFAULT_EQUIPMENT, sound: true, alt: {}, lastBackup: 0, firstUse: 0 };
 const DEFAULT_ADJUST = { halved: {}, stallAck: {} };
 
-export const S = { routine: null, bundled: null, settings: null, adjust: null, workouts: [], active: null };
+/** library: every exercise Carga knows, by id. The routine keeps its own copy of the ones it uses. */
+export const S = { library: {}, routine: null, bundled: null, settings: null, adjust: null, workouts: [], active: null };
 /** The router fills these in, so views can call them without importing it. saved(what) runs after each change is on disk. */
 export const app = { render() {}, go() {}, saveFailed() {}, saved() {} };
 
@@ -16,10 +17,11 @@ const withIds = (r) => { for (const [id, e] of Object.entries(r.exercises)) e.id
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
 export async function load() {
-  const [bundled, routine, settings, adjust, active, workouts] = await Promise.all([
-    fetch('data/routine.json').then((r) => r.json()),
+  const [library, bundled, routine, settings, adjust, active, workouts] = await Promise.all([
+    fetch('data/exercises.json').then((r) => r.json()), fetch('data/routine.json').then((r) => r.json()),
     db.getKV('routine'), db.getKV('settings'), db.getKV('adjust'), db.getKV('active'), db.getWorkouts(),
   ]);
+  S.library = Object.fromEntries(Object.entries(library).map(([id, e]) => [id, { id, ...e }]));
   S.bundled = withIds(bundled);
   S.routine = withIds(routine ?? copy(bundled));
   S.settings = { ...DEFAULT_SETTINGS, ...settings, equipment: { ...DEFAULT_EQUIPMENT, ...settings?.equipment } };
@@ -65,6 +67,19 @@ export async function removeWorkout(id) {
 export const exs = () => S.routine.exercises;
 export const exOf = (id) => S.routine.exercises[id] ?? { id, name: id, equip: 'bodyweight', kind: 'load', primary: null, secondary: [], mult: 1 };
 export const eq = () => S.settings.equipment;
+/** Copies an exercise of the library into the routine, so its history never depends on the library. */
+export async function adopt(id) {
+  if (exs()[id] || !S.library[id]) return;
+  const { en, gif, similar, ...ex } = S.library[id];
+  exs()[id] = copy(ex);
+  await save('routine');
+}
+/** Sets and reps for an exercise the routine has never used. */
+export function defaultSlot(ex) {
+  const [lo, hi] = { max: [null, null], time: [30, 30], distance: [30, 40] }[ex.kind] ?? [10, 12];
+  const rated = !['max', 'time'].includes(ex.kind);
+  return { sets: 3, lo, hi, rpe: rated ? [8, 9] : null, rpeLast: rated ? 9 : null, rest: 90, note: '' };
+}
 export const dayOf = (id) => S.routine.days.find((d) => d.id === id);
 export const phaseNow = (t = Date.now()) => blockWeek(S.routine.block, t);
 export const chosenEx = (slot) => (slot.alts?.includes(S.settings.alt[slot.id]) ? S.settings.alt[slot.id] : slot.ex);

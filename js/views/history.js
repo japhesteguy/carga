@@ -26,7 +26,7 @@ export function detail(id) {
   const entry = (e, i) => {
     const ex = exOf(e.exId);
     const st = replay(trackSessions(S.workouts, e.exId, e.lo, e.hi).filter((s) => s.start <= w.start), ex, eq());
-    const goal = e.target?.reps?.length ? `Target ${e.target.w != null ? `${weightText(ex, e.target.w)} × ` : ''}${[...new Set(e.target.reps)].join(', ')}` : rangeText(e);
+    const goal = e.target?.reps?.length ? `Target ${e.target.w != null ? `${weightText(ex, e.target.w)} × ` : ''}${[...new Set(e.target.reps)].join(', ')}` : rangeText({ ...e, uni: ex.uni });
     const outcome = e.counts === false ? "Doesn't change your next weight."
       : st.change === 'up' ? `Goes up to ${weightText(ex, st.w)}.` : st.change === 'down' ? `Goes down to ${weightText(ex, st.w)}.` : st.reason;
     return `<section class="card entry"><button class="entry-head" data-act="go" data-to="exercise/${e.exId}"><b>${esc(ex.name)}</b>${recs.has(e.exId) ? `<span class="gold">${icon('trophy')}</span>` : ''}${icon('next')}</button>

@@ -1,5 +1,5 @@
 import { S, app, load, save, backupData } from './store.js';
-import { esc, initSheet, closeSheet, toast, icon, mmss } from './ui.js';
+import { esc, initSheet, closeSheet, toast, icon, mmss, gifSheet, keepDemo, loadDemo } from './ui.js';
 import { home, afterHome, day, homeActions } from './views/home.js';
 import { train, done, trainActions, resetEditing, restBar } from './views/train.js';
 import { history as historyView, detail, historyActions } from './views/history.js';
@@ -46,7 +46,12 @@ function render() {
   shownDate = date;
   if (moved && name !== 'train') resetEditing();
   main.className = `v-${name}`;
+  const gif = main.querySelector('.demo');
+  const sets = main.querySelector('.train-main'), setsY = sets?.scrollTop;
   main.innerHTML = r.view(arg);
+  keepDemo(gif);
+  const now = main.querySelector('.train-main');
+  if (now && now.dataset.key === sets?.dataset.key) now.scrollTop = setsY;
   tabs.hidden = !r.tab;
   tabs.innerHTML = TABS.map(([id, label]) => `<a href="#${id}" class="${r.tab === id ? 'on' : ''}" ${r.tab === id ? 'aria-current="page"' : ''}>${icon(id)}<span>${label}</span></a>`).join('')
     + (S.active && r.tab ? `<a href="#train" class="open-workout"><b>${esc(S.active.name)}</b><span>Workout open, tap to resume</span></a>` : '');
@@ -86,6 +91,8 @@ const actions = {
   go: (d) => { closeSheet(); app.go(d.to); },
   back: () => { if (window.history.length > 1) window.history.back(); else app.go(ROUTES[parse().name].tab ?? 'home'); },
   'close-sheet': closeSheet,
+  gif: (d) => gifSheet(d.id),
+  'reload-gif': () => loadDemo(),
 };
 const changes = { ...progressChanges, ...routineChanges };
 
@@ -97,6 +104,7 @@ document.addEventListener('change', (e) => { const k = e.target.dataset?.change;
 document.addEventListener('input', (e) => { const k = e.target.dataset?.input; if (k) progressInputs[k]?.(e.target.value); });
 document.addEventListener('pointerdown', (e) => { const svg = e.target.closest?.('[data-drag="line"]'); if (svg) dragLine(svg, e.clientX); });
 document.addEventListener('pointermove', (e) => { const svg = e.buttons || e.pointerType === 'mouse' ? e.target.closest?.('[data-drag="line"]') : null; if (svg) dragLine(svg, e.clientX); });
+window.addEventListener('online', () => loadDemo(document.querySelector('.demo.failed')));
 window.addEventListener('hashchange', () => { if (shownHash) scrolls[shownHash] = window.scrollY; closeSheet(); render(); });
 document.addEventListener('visibilitychange', () => { if (S.routine && document.visibilityState === 'visible') { keepAwake(!!S.active); if (parse().name === 'home') render(); } });
 

@@ -30,6 +30,13 @@ Warm-up sets show as a yellow W above set 1 and never count towards progression,
 
 After any change to the files, raise `VERSION` in `sw.js`. Installed phones then offer an update.
 
+## Exercises
+
+`data/exercise-library.csv` has every exercise, with its Spanish and English names and a link to its GIF. To add one, put a row there with `status` set to `carga`, copy its first ten columns to `skills/carga-routine/references/exercises.csv`, and run `py tools/exercise_library.py`. It checks both lists and writes `data/exercises.json`, the one the app reads.
+
+- GIFs belong to [AscendAPI (ExerciseDB)](https://oss.exercisedb.dev/docs): free for non-commercial apps, with credit, and [no copies may be kept](https://exercisedb.notion.site/ExerciseDB-API-Terms-of-Use-226983b728ca8090bf7be79564e4b356). So the web app loads each one from their server when its exercise is on screen, and the Android app, which has no internet permission, has none.
+- Names of the exercises added from [wger](https://wger.de) are adapted from it, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
+
 ## Work on it
 
 - `py tools/serve.py`, then open http://localhost:8765

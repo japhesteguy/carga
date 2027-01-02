@@ -117,3 +117,113 @@ plancha-lateral,Side plank,Plancha Lateral,bodyweight,time,obliques,,0,1,0
 russian-twist,Russian twist,Giros Rusos,dumbbell,load,obliques,abs,0,0,1
 woodchop-cable,Cable woodchop,Leñador en Polea,cable,load,obliques,abs,0,1,2
 pallof-press,Pallof press,Press Pallof en Polea,cable,load,obliques,abs,0,1,2
+bench-close-dumbbell,Close-grip dumbbell press,Press Agarre Cerrado con Mancuernas,dumbbell,load,triceps,chest front-delts,1,0,2
+bench-close-smith,Smith machine close-grip bench press,Press de Banca Agarre Cerrado en Smith,legpress,load,triceps,chest front-delts,1,0,1
+bench-pin,Barbell pin press,Press de Banca con Topes,barbell,load,chest,triceps front-delts,1,0,1
+decline-dumbbell,Decline dumbbell press,Press Declinado con Mancuernas,dumbbell,load,chest,triceps front-delts,1,0,2
+decline-machine,Plate-loaded decline press,Press Declinado en Máquina con Discos,legpress,load,chest,triceps front-delts,1,0,1
+fly-incline-dumbbell,Incline dumbbell fly,Aperturas Inclinadas con Mancuernas,dumbbell,load,chest,front-delts,0,0,2
+fly-decline-dumbbell,Decline dumbbell fly,Aperturas Declinadas con Mancuernas,dumbbell,load,chest,front-delts,0,0,2
+cable-fly-decline,Decline bench cable fly,Aperturas Declinadas en Polea,cable,load,chest,front-delts,0,0,2
+cable-press-incline,Incline cable press,Press Inclinado en Polea,cable,load,chest,triceps front-delts,1,0,2
+cable-press-decline,Decline cable press,Press Declinado en Polea,cable,load,chest,triceps front-delts,1,0,2
+push-up-incline,Incline push-ups,Flexiones Inclinadas,bodyload,load,chest,triceps front-delts,1,0,1
+push-up-decline,Decline push-ups,Flexiones Declinadas,bodyload,load,chest,triceps front-delts,1,0,1
+push-up-diamond,Diamond push-ups,Flexiones Diamante,bodyload,load,triceps,chest front-delts,1,0,1
+push-up-close,Close-grip push-ups,Flexiones Agarre Cerrado,bodyload,load,triceps,chest front-delts,1,0,1
+push-up-wide,Wide push-ups,Flexiones Manos Abiertas,bodyload,load,chest,triceps front-delts,1,0,1
+push-up-knees,Knee push-ups,Flexiones de Rodillas,bodyload,load,chest,triceps front-delts,1,0,1
+push-up-clap,Clap push-ups,Flexiones con Palmada,bodyload,load,chest,triceps front-delts,1,0,1
+push-up-trx,TRX push-ups,Flexiones en TRX,bodyload,load,chest,triceps front-delts abs,1,0,1
+push-up-handstand,Handstand push-ups,Flexiones en Vertical,bodyload,load,front-delts,triceps side-delts,1,0,1
+push-up-hindu,Hindu push-ups,Flexiones Hindúes,bodyload,load,chest,front-delts triceps,1,0,1
+push-press-dumbbell,Dumbbell push press,Push Press con Mancuernas,dumbbell,load,front-delts,triceps side-delts quads,1,0,2
+ohp-dumbbell-one-arm,One-arm dumbbell shoulder press,Press de Hombro con Mancuerna a Un Brazo,dumbbell,load,front-delts,triceps side-delts,1,1,2
+clean-press-barbell,Barbell clean and press,Cargada y Press con Barra,barbell,load,front-delts,glutes quads mid-back triceps,1,0,1
+front-raise-barbell,Barbell front raise,Vuelos Frontales con Barra,barbell,load,front-delts,,0,0,1
+front-raise-cable,Cable front raise,Vuelos Frontales en Polea,cable,load,front-delts,,0,0,1
+front-raise-plate,Plate front raise,Vuelos Frontales con Disco,dumbbell,load,front-delts,,0,0,1
+lateral-to-front-raise,Lateral-to-front dumbbell raise,Vuelos Laterales a Frontales con Mancuernas,dumbbell,load,side-delts,front-delts,0,0,2
+upright-row-dumbbell,Dumbbell upright row,Remo al Mentón con Mancuernas,dumbbell,load,side-delts,mid-back biceps,1,0,2
+upright-row-smith,Smith machine upright row,Remo al Mentón en Smith,legpress,load,side-delts,mid-back biceps,1,0,1
+rear-delt-row-dumbbell,One-arm dumbbell rear delt row,Remo para Deltoides Posterior con Mancuerna a Un Brazo,dumbbell,load,rear-delts,mid-back biceps,1,1,2
+rear-delt-fly-cable,Cable rear delt fly,Vuelos Posteriores en Polea,cable,load,rear-delts,mid-back,0,0,2
+rear-delt-fly-incline,Incline bench rear delt fly,Vuelos Posteriores en Banco Inclinado,dumbbell,load,rear-delts,mid-back,0,0,2
+scaption-dumbbell,Dumbbell scaption,Elevación en Plano Escapular con Mancuernas,dumbbell,load,side-delts,front-delts,0,0,2
+external-rotation-cable,Cable external rotation,Rotación Externa en Polea,cable,load,rear-delts,,0,1,2
+internal-rotation-cable,Cable internal rotation,Rotación Interna en Polea,cable,load,,,0,1,2
+external-rotation-dumbbell,Lying dumbbell external rotation,Rotación Externa Tumbado con Mancuerna,dumbbell,load,rear-delts,,0,1,2
+pull-up-wide,Wide-grip pull-ups,Dominadas Agarre Abierto,bodyload,load,lats,biceps mid-back,1,0,1
+pull-up-archer,Archer pull-ups,Dominadas Arquero,bodyload,load,lats,biceps mid-back,1,1,2
+muscle-up,Muscle-up,Muscle-up,bodyload,load,lats,biceps triceps chest,1,0,1
+pulldown-neutral,Neutral-grip lat pulldown,Jalón al Pecho Agarre Neutro,machine,load,lats,biceps mid-back,1,0,1
+pulldown-one-arm,One-arm lat pulldown,Jalón al Pecho a Un Brazo,cable,load,lats,biceps mid-back,1,1,2
+pullover-rope,Rope straight-arm pulldown,Pull Over en Polea con Cuerda,cable,load,lats,,0,0,1
+row-barbell-underhand,Underhand barbell row,Remo con Barra Agarre Supino,barbell,load,mid-back,lats biceps rear-delts,1,0,1
+row-pendlay,Pendlay row,Remo Pendlay,barbell,load,mid-back,lats biceps rear-delts,1,0,1
+row-cable-one-arm,One-arm cable row,Remo en Polea a Un Brazo,cable,load,mid-back,lats biceps rear-delts,1,1,2
+row-cable-high,High cable row,Remo Alto en Polea,cable,load,mid-back,lats rear-delts biceps,1,0,1
+row-plate-loaded,Plate-loaded seated row,Remo Sentado en Máquina con Discos,legpress,load,mid-back,lats biceps rear-delts,1,0,1
+row-renegade,Kettlebell renegade row,Remo Renegado con Pesas Rusas,dumbbell,load,mid-back,lats biceps abs,1,1,2
+row-trx,TRX row,Remo en TRX,bodyload,load,mid-back,lats biceps rear-delts,1,0,1
+rack-pull,Rack pull,Peso Muerto desde Soportes,barbell,load,mid-back,glutes hamstrings forearms,1,0,1
+reverse-hyper,Reverse hyperextension,Hiperextensión Inversa en Banco,bodyload,load,glutes,hamstrings,0,0,1
+curl-hammer-rope,Rope hammer curl,Curl Martillo en Polea con Cuerda,cable,load,biceps,forearms,0,0,1
+curl-spider-ez,EZ bar spider curl,Curl Araña con Barra EZ,ez,load,biceps,,0,0,1
+curl-zottman,Zottman curl,Curl Zottman,dumbbell,load,biceps,forearms,0,0,2
+curl-lying-dumbbell,Lying dumbbell curl,Curl Tumbado con Mancuernas,dumbbell,load,biceps,,0,0,2
+curl-concentration-cable,Cable concentration curl,Curl Concentrado en Polea,cable,load,biceps,,0,1,2
+curl-machine,Machine biceps curl,Curl de Bíceps en Máquina,machine,load,biceps,,0,0,1
+preacher-dumbbell-one-arm,One-arm dumbbell preacher curl,Curl Predicador con Mancuerna a Un Brazo,dumbbell,load,biceps,,0,1,2
+curl-reverse-barbell,Barbell reverse curl,Curl Inverso con Barra Recta,barbell,load,forearms,biceps,0,0,1
+curl-reverse-cable,Cable reverse curl,Curl Inverso en Polea,cable,load,forearms,biceps,0,0,1
+wrist-curl-barbell,Barbell wrist curl,Curl de Muñeca con Barra,barbell,load,forearms,,0,0,1
+wrist-extension-barbell,Barbell wrist extension,Extensión de Muñeca con Barra,barbell,load,forearms,,0,0,1
+wrist-curl-cable,Cable wrist curl,Curl de Muñeca en Polea,cable,load,forearms,,0,0,1
+wrist-roller,Wrist roller,Rodillo de Muñeca,dumbbell,load,forearms,,0,0,1
+triceps-pushdown-rope,Rope triceps pushdown,Extensión de Tríceps en Polea con Cuerda,cable,load,triceps,,0,0,1
+triceps-pushdown-one-arm,One-arm cable pushdown,Extensión de Tríceps en Polea a Un Brazo,cable,load,triceps,,0,1,2
+triceps-kickback-cable,Cable triceps kickback,Patada de Tríceps en Polea,cable,load,triceps,,0,1,2
+triceps-machine,Machine triceps extension,Extensión de Tríceps en Máquina,machine,load,triceps,,0,0,1
+skullcrusher-dumbbell,Dumbbell skullcrusher,Rompecráneos con Mancuernas,dumbbell,load,triceps,,0,0,2
+skullcrusher-barbell,Barbell skullcrusher,Rompecráneos con Barra Recta,barbell,load,triceps,,0,0,1
+triceps-overhead-ez,Overhead EZ bar triceps extension,Extensión de Tríceps Sobre Cabeza con Barra EZ,ez,load,triceps,,0,0,1
+jm-press,JM press,Press JM,barbell,load,triceps,chest front-delts,1,0,1
+tate-press,Tate press,Press Tate con Mancuernas,dumbbell,load,triceps,,0,0,2
+body-up,Body-ups,Plancha a Flexión,bodyload,load,triceps,chest abs,1,0,1
+squat-box-barbell,Barbell box squat,Sentadilla al Cajón con Barra,barbell,load,quads,glutes hamstrings,1,0,1
+squat-overhead,Overhead squat,Sentadilla con Barra Sobre la Cabeza,barbell,load,quads,glutes front-delts,1,0,1
+squat-hack-barbell,Barbell hack squat,Sentadilla Hack con Barra,barbell,load,quads,glutes,1,0,1
+squat-pistol,Pistol squat,Sentadilla Pistola,bodyload,load,quads,glutes,1,1,2
+squat-split-smith,Smith machine split squat,Sentadilla Dividida en Smith,legpress,load,quads,glutes,1,1,2
+lunge-barbell,Barbell lunge,Estocadas con Barra,barbell,load,quads,glutes,1,1,2
+lunge-reverse-barbell,Barbell reverse lunge,Estocada Inversa con Barra,barbell,load,quads,glutes,1,1,2
+lunge-bodyweight,Bodyweight lunge,Estocadas sin Peso,bodyload,load,quads,glutes,1,1,2
+bulgarian-bodyweight,Bodyweight Bulgarian split squat,Sentadilla Búlgara sin Peso,bodyload,load,quads,glutes,1,1,2
+split-squat-bodyweight,Bodyweight split squat,Sentadilla Dividida sin Peso,bodyload,load,quads,glutes,1,1,2
+leg-press-wide,Wide-stance leg press,Prensa de Piernas Pies Abiertos,legpress,load,quads,glutes adductors,1,0,1
+high-pull-kettlebell,Kettlebell sumo high pull,Jalón Alto Sumo con Pesa Rusa,dumbbell,load,mid-back,side-delts glutes hamstrings,1,0,1
+pull-through-cable,Cable pull-through,Pull Through en Polea,cable,load,glutes,hamstrings,1,0,1
+glute-bridge-march,Glute bridge march,Puente de Glúteos con Marcha,bodyload,load,glutes,hamstrings abs,0,1,2
+hip-abduction-lying,Side-lying hip abduction,Abducción de Cadera Tumbado de Lado,bodyload,load,glute-med,,0,1,2
+hip-adduction-cable,Cable hip adduction,Aducción de Cadera en Polea,cable,load,adductors,,0,1,2
+thruster-barbell,Barbell thruster,Thruster con Barra,barbell,load,quads,glutes front-delts triceps,1,0,1
+calf-hack,Hack machine calf raise,Elevación de Talones en Máquina Hack,legpress,load,calves,,0,0,1
+calf-seated-dumbbell,Seated dumbbell calf raise,Elevación de Talones Sentado con Mancuernas,dumbbell,load,calves,,0,0,2
+calf-one-leg,One-leg calf raise,Elevación de Talón a Una Pierna,bodyload,load,calves,,0,1,2
+calf-bodyweight,Bodyweight calf raise,Elevación de Talones sin Peso,bodyload,load,calves,,0,0,1
+crunch-decline,Decline crunch,Abdominales en Banco Declinado,bodyload,load,abs,,0,0,1
+crunch-ball,Stability ball crunch,Abdominales en Pelota,bodyload,load,abs,,0,0,1
+crunch-reverse,Reverse crunch,Crunch Inverso,bodyload,load,abs,,0,0,1
+crunch-bicycle,Bicycle crunch,Abdominales en Bicicleta,bodyload,load,abs,obliques,0,1,2
+dead-bug,Dead bug,Bicho Muerto,bodyload,load,abs,,0,1,2
+heel-touches,Heel touches,Toques de Talón,bodyload,load,obliques,abs,0,1,2
+leg-raise-decline,Decline bench leg raise,Elevación de Piernas en Banco Declinado,bodyload,load,abs,,0,0,1
+side-bend-dumbbell,Dumbbell side bend,Flexión Lateral con Mancuerna,dumbbell,load,obliques,,0,1,2
+ab-rollout-barbell,Barbell ab rollout,Rueda Abdominal con Barra,bodyload,load,abs,,0,0,1
+mountain-climbers,Mountain climbers,Escaladores,bodyweight,time,abs,quads,0,0,0
+l-sit,L-sit,L-Sit,bodyweight,time,abs,quads triceps,0,0,0
+plank-shoulder-tap,Plank shoulder taps,Plancha con Toques de Hombro,bodyweight,time,abs,obliques front-delts,0,0,0
+landmine-rotation,Landmine rotation,Rotación con Landmine,tbar,load,obliques,abs front-delts,0,0,1
+burpees,Burpees,Burpees,bodyload,load,quads,chest triceps,1,0,1
+bear-crawl,Bear crawl,Caminata del Oso,bodyweight,time,abs,front-delts quads,0,0,0
