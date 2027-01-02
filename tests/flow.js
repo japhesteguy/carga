@@ -1,6 +1,7 @@
 // Uses the app like a person would and checks the result. Localhost only, ERASES this browser's data.
 // Browser console: (await import('./tests/flow.js')).flow()
 import { simulate } from './simulate.js';
+import { ladder } from '../js/equipment.js';
 import { S, load, save, app, backupData, checkBackup, restore, addBackup, planMerge, target, slotOf, startWorkout, exOf, stallOf } from '../js/store.js';
 import { getWorkouts, getKV } from '../js/db.js';
 
@@ -231,6 +232,46 @@ export async function flow() {
   await click('[data-act="edit-past"][data-warm="1"]');
   check('a past warm-up has no RPE', [$('#sheet h2').textContent, !!$('#edit-set [name="rpe"]')], ['Warm-up set', false]);
   await click('#sheet [data-act="close-sheet"]');
+
+  // The gym's own weights
+  const gymBefore = JSON.stringify(S.settings.equipment), routineBefore = JSON.stringify(S.routine);
+  const box = (name) => $(`#equipment [name="${name}"]`);
+  const saveGym = () => click('#equipment button:not([type])', 120);
+  await go('settings');
+  check('irregular plates show as the gym\'s own list', [box('machineFirst').value, $('#equipment').textContent.includes('Your gym has its own list of weights')], ['', true]);
+  await saveGym();
+  check('saving without changes changes nothing', JSON.stringify((await getKV('settings')).equipment) === gymBefore);
+  for (const [first, step, name] of [['0', '5', 'zero'], ['x', '5', 'a letter'], ['5', '', 'half an answer']]) {
+    box('machineFirst').value = first; box('machineStep').value = step; await saveGym();
+    check(`${name} is refused`, [$('#toast').textContent, JSON.stringify(S.settings.equipment) === gymBefore], ['Check the numbers.', true]);
+    $('#toast').innerHTML = '';
+  }
+  box('machineFirst').value = '7'; box('machineStep').value = '7'; box('dialValue').value = '1,25'; await saveGym();
+  const gym = (await getKV('settings')).equipment;
+  check('new machine plates, same cables', [gym.machineStack.slice(0, 3), gym.cableStack.length, gym.cableLabels.length, gym.dial], [[7, 14, 21], 20, 20, [1.25, 2.3, 3.4]]);
+  check('they show in Settings', [box('machineFirst').value, box('machineStep').value, box('cableFirst').value], ['7', '7', '']);
+  await click('[data-act="dial-remove"]'); await click('[data-act="dial-add"]');
+  check('a value can go and another come', document.querySelectorAll('#equipment [name="dialValue"]').length, 3);
+  for (let i = 0; i < 3; i++) await click('[data-act="dial-add"]');
+  check('six at most', [document.querySelectorAll('#equipment [name="dialValue"]').length, getComputedStyle($('[data-act="dial-add"]')).display], [6, 'none']);
+  await click('#equipment [name="dial"]'); check('no dial hides its values', $('#dial-values').hidden);
+  box('cableFirst').value = '5'; box('cableStep').value = '5'; await saveGym();
+  check('no dial, and plain cables', [S.settings.equipment.dial, S.settings.equipment.cableStack[29], 'cableLabels' in S.settings.equipment, 'cableShuffled' in S.settings.equipment], [[], 150, false, false]);
+  check('nobody else is asked about cable labels', !$('#equipment [name="cableShuffled"]'));
+  S.active = null; await startWorkout('d1'); S.active.cur = S.active.entries.findIndex((e) => exOf(e.exId).equip === 'cable');
+  await go('home'); await go('train'); await click('[data-act="pick-weight"]');
+  check('the cable picker has every plate', [document.querySelectorAll('.plate').length, $('.plates').textContent.includes('labelled')], [30, false]);
+  await click('.plate[data-w="30"]'); check('the drawing fits', $('.stack svg').getBBox().height <= 121);
+  S.active = null; await save('active');
+  const onMachine = S.routine.days.flatMap((d) => d.slots.map((s) => [d.id, s])).find(([, s]) => exOf(s.ex).equip === 'machine');
+  const openSlot = async () => { await go('home'); await go(`plan/${onMachine[0]}`); await click(`[data-act="edit-slot"][data-slot="${onMachine[1].id}"]`); };
+  await openSlot(); $('#slot [name="stackFirst"]').value = '10'; $('#slot [name="stackStep"]').value = '2.5'; await click('#slot .primary', 120);
+  check('one machine can have its own plates', ladder({ ...(await getKV('routine')).exercises[onMachine[1].ex], dial: false }, S.settings.equipment).slice(0, 2), [10, 12.5]);
+  await openSlot(); $('#slot [name="stackStep"]').value = ''; await click('#slot .primary', 120);
+  check('but not half of them', $('#toast').textContent, 'Check the numbers.');
+  $('#slot [name="stackFirst"]').value = ''; await click('#slot .primary', 120);
+  check('empty goes back to the gym\'s', 'stack' in exOf(onMachine[1].ex), false);
+  S.settings.equipment = JSON.parse(gymBefore); S.routine = JSON.parse(routineBefore); await save('settings'); await save('routine');
 
   // The exercise library: found in either language, with units that suit the exercise
   const find = async (text) => { $('#sheet .search').value = text; $('#sheet .search').dispatchEvent(new Event('input')); await wait(); return [...document.querySelectorAll('#ex-list [data-id]')].map((x) => x.dataset.id); };

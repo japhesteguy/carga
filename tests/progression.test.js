@@ -1,5 +1,5 @@
 import { test, eq, ok } from './harness.js';
-import { DEFAULT_EQUIPMENT as E, ladder, stepUp, stepDown, cablePlate, setupHint, nudge, CABLE } from '../js/equipment.js';
+import { OLD_GYM as E, DEFAULT_EQUIPMENT as N, ladder, stepUp, stepDown, cablePlate, setupHint, nudge, makeStack, stackParts, upgradeGym, weightText } from '../js/equipment.js';
 import { nextTarget, prescribe, blockWeek, findStall, trackSessions, topReps, weekStart, warmSets, WARM_UPS } from '../js/progression.js';
 
 const routine = await (await fetch('../data/routine.json')).json();
@@ -102,7 +102,7 @@ test('cable follows position, not label', () => {
   eq(cablePlate(c, 35.2, E), { position: 16, label: 12.5, mismatch: true });
   eq(cablePlate(c, 10.2, E).mismatch, false);
   eq(cablePlate({ ...c, cableShuffled: false }, 12.5, E), { position: 6, label: 12.5, mismatch: false });
-  eq(CABLE.length, 20);
+  eq(E.cableStack.length, 20);
 });
 test('pull-ups: less help, bodyweight, added weight', () => {
   const t = (w) => [w, [10, 10, 10, 10], 8];
@@ -218,4 +218,30 @@ test('logged warm-up sets never change the next weight', () => {
   const run = (extra) => { const l = log('press-plano-manc', slot, [top, top]); l.forEach((x) => Object.assign(x.entries[0], extra)); return nextTarget({ workouts: l, ex: EX['press-plano-manc'], slot, eq: E }); };
   eq(run({ warm: [{ w: 10, reps: 3, rpe: null }] }), run({}));
 });
+test('a new gym starts plain', () => {
+  const m = { equip: 'machine' };
+  eq([ladder(m, N).slice(0, 3), stepUp(m, 45, N), setupHint(m, 45, N)], [[5, 10, 15], 50, 'Pin at 45']);
+});
+test('any machine plates', () => {
+  const g = { ...N, machineStack: makeStack(7, 7) };
+  eq(ladder({ equip: 'machine' }, g).slice(0, 3), [7, 14, 21]);
+  eq(ladder({ equip: 'machine', stack: { first: 10, step: 2.5 } }, g).slice(0, 3), [10, 12.5, 15]);
+});
+test('any dial', () => {
+  const g = { ...N, dial: [2.5] };
+  eq(ladder({ equip: 'machine' }, g).slice(0, 4), [5, 7.5, 10, 12.5]);
+  eq(setupHint({ equip: 'machine' }, 47.5, g), 'Pin at 45, dial at +2.5');
+  eq(ladder({ equip: 'machine', dial: false }, g).slice(0, 2), [5, 10]);
+  eq(ladder({ equip: 'machine', dial: true }, N).slice(0, 4), [5, 6.1, 7.3, 8.4]); // this machine has one, the gym's others don't
+});
+test('an old phone keeps its gym', () => {
+  const old = { barWeight: 20, ezWeight: 10, smallestPlate: 2.5, dumbbellMax: 60, dial: true, cableShuffled: true };
+  eq(upgradeGym(old), E);
+  eq(upgradeGym({ ...old, dial: false }).dial, []);
+  eq(upgradeGym(E), E);
+});
+test('only the old gym has mixed-up cable labels', () => eq(cablePlate({ equip: 'cable' }, 30, N), { position: 6, label: 30, mismatch: false }));
+test('a cable with its own plates has its own labels', () => eq(cablePlate({ equip: 'cable', stack: { first: 5, step: 5 } }, 30, E), { position: 6, label: 30, mismatch: false }));
+test('regular plates are recognised', () => eq([stackParts(makeStack(5, 5)), stackParts(E.machineStack)], [{ first: 5, step: 5 }, null]));
+test('quarter kilos are not rounded away', () => eq([setupHint({ equip: 'barbell' }, 22.5, N), weightText({ equip: 'tbar' }, 1.25)], ['1.25 kg per side on the 20 kg bar', '1.25 kg']));
 test('+ and - walk the ladder', () => eq([nudge(EX['press-plano-manc'], 10, 1, E), nudge(EX['press-plano-manc'], 12.5, -1, E), nudge(EX['remo-barra'], 20, -1, E)], [12.5, 10, 20]));

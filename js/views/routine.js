@@ -1,6 +1,7 @@
 import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, addBackup, planMerge, hasLogs, hasNewRoutine, defaultSlot } from '../store.js';
-import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm, warmText, webLink } from '../ui.js';
-import { EQUIP_NAMES } from '../equipment.js';
+import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm, warmText, webLink, field, pick, toggle } from '../ui.js';
+import { EQUIP_NAMES, dialOf, makeStack, stackParts } from '../equipment.js';
+import { plateFields, readPlates, stackFields, readStack, dialFields, readDial } from './gym.js';
 import { MUSCLES } from '../stats.js';
 import { WARM_UPS } from '../progression.js';
 import { weekText } from './home.js';
@@ -26,24 +27,22 @@ export function plan(dayId) {
   }).join('')}</div><button class="btn" data-act="add-slot" data-day="${d.id}">Add an exercise</button>`;
 }
 
-const field = (label, name, value, attrs = 'inputmode="numeric"') => `<label><span>${label}</span><input name="${name}" autocomplete="off" value="${esc(value)}" ${attrs}></label>`;
-const pick = (label, name, opts, cur) => `<label><span>${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-const toggle = (label, name, on, sub = '') => `<label class="toggle"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" name="${name}" ${on ? 'checked' : ''}></label>`;
-
 function slotSheet(dayId, slotId) {
   const d = dayOf(dayId);
   const s = d.slots.find((x) => x.id === slotId);
   const ex = exOf(s.ex);
   const range = ex.kind === 'load' || ex.kind === 'distance';
   const rpes = [6, 7, 8, 9, 10].map((n) => [n, n]);
+  const hadDial = dialOf(ex, eq()).length > 0, shuffled = ex.cableShuffled ?? eq().cableShuffled;
   openSheet(`${sheetHead(ex.name)}<form id="slot" class="fields">
     ${ex.kind === 'load' ? `<div class="two">${field('Sets', 'sets', s.sets)}${pick('Warm-up sets', 'warm', WARM_UPS.map((_, n) => [n, n]), s.warm?.length ?? 0)}</div>` : field('Sets', 'sets', s.sets)}
     ${range ? `<div class="two">${field(ex.kind === 'distance' ? 'Metres from' : 'Reps from', 'lo', s.lo)}${field('to', 'hi', s.hi)}</div>` : ex.kind === 'time' ? field('Seconds', 'hi', s.hi) : ''}
     ${s.rpe ? `<div class="two">${pick('RPE at most', 'rpe', rpes, s.rpe[1])}${pick('Last set at most', 'last', rpes, s.rpeLast ?? s.rpe[1])}</div>` : ''}
     ${field('Rest, minutes', 'rest', mmss(s.rest), 'inputmode="text" placeholder="1:30"')}
     ${pick('Equipment', 'equip', Object.entries(EQUIP_NAMES), ex.equip)}
-    ${ex.equip === 'machine' ? toggle('This machine has the small dial', 'dial', ex.dial ?? eq().dial) : ''}
-    ${ex.equip === 'cable' ? toggle('Labels out of order', 'shuffled', ex.cableShuffled ?? eq().cableShuffled, 'Turn off if this station is labelled in order') : ''}
+    ${ex.equip === 'machine' ? toggle('This machine has the small dial', 'dial', hadDial) : ''}
+    ${['machine', 'cable'].includes(ex.equip) ? stackFields('stack', ex.stack, 'Empty: the same as the rest of your gym.') : ''}
+    ${ex.equip === 'cable' && eq().cableLabels ? toggle('Labels out of order', 'shuffled', shuffled, 'Turn off if this station is labelled in order') : ''}
     ${toggle('Optional', 'optional', s.optional)}
     <label><span>Note</span><textarea name="note" rows="2">${esc(s.note)}</textarea></label>
     <button class="btn primary">Save changes</button></form><button class="btn danger" id="remove-slot">Remove from this day</button>`);
@@ -55,15 +54,18 @@ function slotSheet(dayId, slotId) {
     const sets = int('sets');
     const lo = range ? int('lo') : s.lo;
     const hi = range || ex.kind === 'time' ? int('hi') : s.hi;
-    if (!(sets >= 1 && sets <= 12) || rest == null || (range && !(lo >= 1 && hi >= lo && hi <= 200)) || (ex.kind === 'time' && !(hi >= 5 && hi <= 900))) { toast('Check the numbers.'); return; }
+    const stack = f.has('stackFirst') ? readStack(f, 'stack') : null;
+    if (!(sets >= 1 && sets <= 12) || rest == null || (range && !(lo >= 1 && hi >= lo && hi <= 200)) || (ex.kind === 'time' && !(hi >= 5 && hi <= 900)) || stack === undefined) { toast('Check the numbers.'); return; }
     Object.assign(s, { sets, lo: ex.kind === 'time' ? hi : lo, hi, rest, note: f.get('note').trim(), optional: f.has('optional') });
     if (f.has('warm') && int('warm') !== (s.warm?.length ?? 0)) s.warm = WARM_UPS[int('warm')].map((x) => ({ ...x }));
     if (s.rpe) { const top = int('rpe'); s.rpe = [Math.min(s.rpe[0], top), top]; s.rpeLast = Math.max(top, int('last')); }
     const equip = f.get('equip');
     if (equip === ex.equip) {
-      if (equip === 'machine') ex.dial = f.has('dial');
-      if (equip === 'cable') ex.cableShuffled = f.has('shuffled');
-    } else { ex.equip = equip; delete ex.dial; delete ex.cableShuffled; }
+      // Only what you changed here: the rest keeps following the gym's settings.
+      if (equip === 'machine' && f.has('dial') !== hadDial) ex.dial = !hadDial;
+      if (equip === 'cable' && eq().cableLabels && f.has('shuffled') !== shuffled) ex.cableShuffled = !shuffled;
+      if (stack) ex.stack = stack; else delete ex.stack;
+    } else { ex.equip = equip; delete ex.dial; delete ex.cableShuffled; delete ex.stack; }
     await save('routine'); closeSheet(); app.render(); toast('Changes saved.');
   };
   document.getElementById('remove-slot').onclick = async () => {
@@ -104,6 +106,8 @@ function newExerciseSheet() {
 export const copiesText = () => (copies.at ? `Saved automatically in Download/Carga on this phone. Last copy: ${relDate(copies.at).toLowerCase()}.`
   : 'After your first workout, copies are saved automatically in Download/Carga on this phone.');
 
+const OWN_LIST = 'Your gym has its own list of weights. Fill in both to replace it.';
+
 export function settings() {
   const e = eq();
   const b = S.settings.lastBackup;
@@ -112,10 +116,11 @@ export function settings() {
     : `<p>${b ? `Last backup: ${relDate(b).toLowerCase()}.` : 'No backup yet.'} Your workouts are only on this phone, so save a copy to iCloud Drive now and then.</p>`}
   <button class="btn primary" data-act="backup">Back up now</button><button class="btn" data-act="restore">Restore from a backup</button></div>
   <h2>Equipment</h2><form class="card pad fields" id="equipment">
-    <div class="two">${field('Olympic bar, kg', 'barWeight', e.barWeight, 'inputmode="decimal"')}${field('EZ bar, kg', 'ezWeight', e.ezWeight, 'inputmode="decimal"')}</div>
-    <div class="two">${pick('Smallest plate, kg', 'smallestPlate', [[0.5, 0.5], [1, 1], [1.25, 1.25], [2.5, 2.5], [5, 5]], e.smallestPlate)}${field('Heaviest dumbbell, kg', 'dumbbellMax', e.dumbbellMax, 'inputmode="decimal"')}</div>
-    ${toggle('Machines have the small dial', 'dial', e.dial, 'Adds 1.1, 2.3 or 3.4 kg')}
-    ${toggle('Cable labels are out of order', 'cableShuffled', e.cableShuffled, 'Shows the plate position and its real weight')}
+    ${plateFields(e)}
+    ${stackFields('machine', stackParts(e.machineStack), stackParts(e.machineStack) ? '' : OWN_LIST)}
+    ${stackFields('cable', stackParts(e.cableStack), stackParts(e.cableStack) ? '' : OWN_LIST)}
+    ${dialFields(e.dial)}
+    ${e.cableLabels ? toggle('Cable labels are out of order', 'cableShuffled', e.cableShuffled, 'Shows the plate position and its real weight') : ''}
     <button class="btn">Save equipment</button></form>
   <h2>Workout</h2><div class="card pad fields">${toggle('Sound when rest ends', 'sound', S.settings.sound).replace('<input', '<input data-change="sound"')}
     <label><span>Block starts on</span><input type="date" data-change="block-start" value="${esc(S.routine.block.start)}"></label></div>
@@ -129,11 +134,16 @@ export function afterSettings() {
   form.onsubmit = async (ev) => {
     ev.preventDefault();
     const f = new FormData(form);
-    const num = (k) => parseFloat(String(f.get(k)).replace(',', '.'));
-    const n = { barWeight: num('barWeight'), ezWeight: num('ezWeight'), smallestPlate: num('smallestPlate'), dumbbellMax: num('dumbbellMax') };
-    if (!(n.barWeight >= 1 && n.barWeight <= 50 && n.ezWeight >= 1 && n.ezWeight <= 50 && n.dumbbellMax >= 10 && n.dumbbellMax <= 150)) { toast('Check the numbers.'); return; }
-    Object.assign(S.settings.equipment, n, { dial: f.has('dial'), cableShuffled: f.has('cableShuffled') });
-    await save('settings'); toast('Equipment saved.');
+    const gym = S.settings.equipment;
+    const plates = readPlates(f), dial = readDial(f), machine = readStack(f, 'machine'), cable = readStack(f, 'cable');
+    // Empty means "leave my list as it is", so a gym with regular plates can't be left without them.
+    const kept = (stack, old) => stack || (stack === null && !stackParts(old));
+    if (!plates || !dial || !kept(machine, gym.machineStack) || !kept(cable, gym.cableStack)) { toast('Check the numbers.'); return; }
+    Object.assign(gym, plates, { dial });
+    if (machine) gym.machineStack = makeStack(machine.first, machine.step);
+    if (f.has('cableShuffled') || gym.cableLabels) gym.cableShuffled = f.has('cableShuffled');
+    if (cable) { gym.cableStack = makeStack(cable.first, cable.step); delete gym.cableLabels; delete gym.cableShuffled; }
+    await save('settings'); app.render(); toast('Equipment saved.');
   };
 }
 

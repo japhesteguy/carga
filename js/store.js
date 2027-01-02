@@ -1,6 +1,6 @@
 // App state in memory, mirrored to IndexedDB after every change.
 import * as db from './db.js';
-import { DEFAULT_EQUIPMENT } from './equipment.js';
+import { DEFAULT_EQUIPMENT, upgradeGym } from './equipment.js';
 import { blockWeek, blockStart, nextTarget, warmSets, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
 import { muscleSets } from './stats.js';
 
@@ -24,7 +24,7 @@ export async function load() {
   S.library = Object.fromEntries(Object.entries(library).map(([id, e]) => [id, { id, ...e }]));
   S.bundled = withIds(bundled);
   S.routine = withIds(routine ?? copy(bundled));
-  S.settings = { ...DEFAULT_SETTINGS, ...settings, equipment: { ...DEFAULT_EQUIPMENT, ...settings?.equipment } };
+  S.settings = { ...DEFAULT_SETTINGS, ...settings, equipment: copy(settings ? upgradeGym(settings.equipment) : DEFAULT_EQUIPMENT) };
   S.adjust = { ...DEFAULT_ADJUST, ...adjust };
   S.active = active ?? null;
   S.workouts = workouts.sort((a, b) => a.start - b.start);
@@ -178,7 +178,7 @@ function mergeRoutine(next) {
   const merged = { ...old };
   for (const [id, e] of Object.entries(copy(next.exercises))) {
     merged[id] = { ...e };
-    for (const k of ['dial', 'cableShuffled']) if (old[id]?.[k] !== undefined) merged[id][k] = old[id][k];
+    for (const k of ['dial', 'cableShuffled', 'stack']) if (old[id]?.[k] !== undefined) merged[id][k] = old[id][k];
   }
   return withIds({ ...copy(next), exercises: merged });
 }

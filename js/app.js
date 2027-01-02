@@ -5,6 +5,7 @@ import { train, done, trainActions, resetEditing, restBar } from './views/train.
 import { history as historyView, detail, historyActions } from './views/history.js';
 import { progress, records, exercise, progressActions, progressChanges, progressInputs, dragLine } from './views/progress.js';
 import { routine, plan, settings, afterSettings, copiesText, routineActions, routineChanges } from './views/routine.js';
+import { gymActions, gymChanges } from './views/gym.js';
 import { tick, keepAwake } from './timer.js';
 import { isAndroid, send, on, copies } from './native.js';
 
@@ -87,14 +88,14 @@ on('copied', ({ ok, at }) => {
 });
 
 const actions = {
-  ...homeActions, ...trainActions, ...historyActions, ...progressActions, ...routineActions,
+  ...homeActions, ...trainActions, ...historyActions, ...progressActions, ...routineActions, ...gymActions,
   go: (d) => { closeSheet(); app.go(d.to); },
   back: () => { if (window.history.length > 1) window.history.back(); else app.go(ROUTES[parse().name].tab ?? 'home'); },
   'close-sheet': closeSheet,
   gif: (d) => gifSheet(d.id),
   'reload-gif': () => loadDemo(),
 };
-const changes = { ...progressChanges, ...routineChanges };
+const changes = { ...progressChanges, ...routineChanges, ...gymChanges };
 
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');

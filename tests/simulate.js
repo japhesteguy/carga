@@ -11,7 +11,8 @@ export async function simulate(until, { seed = 11 } = {}) {
   if (!/^(127\.0\.0\.1|(.+\.)?localhost)$/.test(location.hostname)) throw new Error('Only for local tests');
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const realNow = Date.now;
-  await replaceAll({ kv: {}, workouts: [] });
+  const equipment = { barWeight: 20, ezWeight: 10, smallestPlate: 2.5, dumbbellMax: 60, dial: true, cableShuffled: true }; // as phones saved it before each gym had its own weights
+  await replaceAll({ kv: { settings: { equipment } }, workouts: [] });
   await load();
   const problems = [];
   const max = {}; // true one-rep max per exercise, growing slowly

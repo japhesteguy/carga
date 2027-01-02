@@ -1,20 +1,33 @@
 // Which weights exist at the gym, and how to move between them.
 
+const r2 = (n) => Math.round(n * 100) / 100;
+/** Every weight of a stack where all plates weigh the same. */
+export const makeStack = (first, step) => Array.from({ length: 30 }, (_, i) => r2(first + i * step));
+/** The two numbers behind a stack, or null if its plates are irregular. */
+export function stackParts(list) {
+  const first = list[0], step = r2(list[1] - first);
+  return JSON.stringify(makeStack(first, step)) === JSON.stringify(list) ? { first, step } : null;
+}
+
 export const DEFAULT_EQUIPMENT = {
-  barWeight: 20,
-  ezWeight: 10,
-  smallestPlate: 2.5,
-  dumbbellMax: 60,
-  dial: true,          // machines have the small +1.1 / 2.3 / 3.4 dial
-  cableShuffled: true, // cable labels are out of order from the 6th plate
+  barWeight: 20, ezWeight: 10, smallestPlate: 1.25, dumbbellMax: 40,
+  dial: [], // what the small dial of a machine adds
+  machineStack: makeStack(5, 5), cableStack: makeStack(5, 5),
 };
 
-export const MACHINE = [4.5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 54, 63, 72, 81, 90, 99, 108, 117, 126, 135];
-export const DIAL = [0, 1.1, 2.3, 3.4];
-// Printed labels from top to bottom, as in the photo. The pin lifts its plate and
-// all those above, so the real weight is the sorted value at the same position.
-export const CABLE_LABELS = [1.1, 3.4, 5.7, 7.9, 10.2, 23.8, 26.1, 28.4, 30.6, 32.9, 35.2, 37.4, 39.7, 42, 44.2, 12.5, 14.7, 17, 19.3, 21.6];
-export const CABLE = [...CABLE_LABELS].sort((a, b) => a - b);
+// The one gym Carga knew before each gym could have its own weights. Its cable labels are printed out of order, from top
+// to bottom here. The pin lifts its plate and all those above, so the real weight is the sorted value at the same position.
+const OLD_LABELS = [1.1, 3.4, 5.7, 7.9, 10.2, 23.8, 26.1, 28.4, 30.6, 32.9, 35.2, 37.4, 39.7, 42, 44.2, 12.5, 14.7, 17, 19.3, 21.6];
+export const OLD_GYM = {
+  barWeight: 20, ezWeight: 10, smallestPlate: 2.5, dumbbellMax: 60, dial: [1.1, 2.3, 3.4], cableShuffled: true,
+  machineStack: [4.5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 54, 63, 72, 81, 90, 99, 108, 117, 126, 135],
+  cableStack: [...OLD_LABELS].sort((a, b) => a - b), cableLabels: OLD_LABELS,
+};
+/** Equipment saved by an older Carga gets the weights it always had. */
+export function upgradeGym(saved) {
+  if (saved?.machineStack) return saved;
+  return { ...OLD_GYM, ...saved, dial: saved?.dial === false ? [] : OLD_GYM.dial };
+}
 
 export const EQUIP_NAMES = {
   dumbbell: 'Dumbbell', barbell: 'Barbell', ez: 'EZ bar', tbar: 'T-bar', legpress: 'Leg press (plates)',
@@ -22,21 +35,23 @@ export const EQUIP_NAMES = {
   heels: 'Bodyweight or weight at heels', bodyweight: 'Bodyweight',
 };
 
-const r1 = (n) => Math.round(n * 10) / 10;
 const range = (from, to, step) => {
   const out = [];
-  for (let v = from; v <= to + 1e-9; v += step) out.push(Math.round(v * 100) / 100);
+  for (let v = from; v <= to + 1e-9; v += step) out.push(r2(v));
   return out;
 };
 
-function machineLadder(dial) {
-  if (!dial) return MACHINE;
-  const all = MACHINE.flatMap((w) => DIAL.map((d) => r1(w + d)));
-  return [...new Set(all)].sort((a, b) => a - b);
+/** The stack of this machine or cable: its own, or the gym's. */
+export const stackOf = (ex, eq) => (ex.stack ? makeStack(ex.stack.first, ex.stack.step) : ex.equip === 'cable' ? eq.cableStack : eq.machineStack);
+/** What the dial of this machine adds. Empty: no dial. */
+export function dialOf(ex, eq) {
+  if (ex.equip !== 'machine' || !(ex.dial ?? eq.dial.length > 0)) return [];
+  return eq.dial.length ? eq.dial : OLD_GYM.dial;
 }
-
-export function hasDial(ex, eq) {
-  return ex.equip === 'machine' && (ex.dial ?? eq.dial);
+const hasDial = (ex, eq) => dialOf(ex, eq).length > 0;
+function machineLadder(ex, eq) {
+  const all = stackOf(ex, eq).flatMap((w) => [0, ...dialOf(ex, eq)].map((d) => r2(w + d)));
+  return [...new Set(all)].sort((a, b) => a - b);
 }
 
 export function ladder(ex, eq = DEFAULT_EQUIPMENT) {
@@ -48,10 +63,10 @@ export function ladder(ex, eq = DEFAULT_EQUIPMENT) {
     case 'ez': return range(eq.ezWeight, eq.ezWeight + 100, plate * 2);
     case 'tbar': return range(plate, 200, plate);
     case 'legpress': return range(0, 500, plate * 2);
-    case 'machine': return machineLadder(hasDial(ex, eq));
-    case 'cable': return CABLE;
+    case 'machine': return machineLadder(ex, eq);
+    case 'cable': return stackOf(ex, eq);
     // Negative numbers are assistance: -14 means the machine takes away 14 kg.
-    case 'bodyload': return [...MACHINE.map((w) => -w).reverse(), ...range(0, 80, plate)];
+    case 'bodyload': return [...eq.machineStack.map((w) => -w).reverse(), ...range(0, 80, plate)];
     case 'heels': return [0, ...dumbbells.filter((w) => w >= 2 && w <= 20)];
     default: return [];
   }
@@ -92,7 +107,8 @@ export function isBigStep(ex, from, to) {
   return (to - from) / from > 0.1 + 1e-9;
 }
 
-export const fmt = (n) => String(Math.round(n * 10) / 10);
+/** One decimal, or two for the quarter kilos of small plates. */
+export const fmt = (n) => String(Math.abs(n * 4 - Math.round(n * 4)) < 1e-6 ? r2(n) : Math.round(n * 10) / 10);
 
 /** Weight as it reads on screen, for example "22.5 kg", "bodyweight" or "14 kg help". */
 export function weightText(ex, w, unit = true) {
@@ -106,10 +122,11 @@ export function weightText(ex, w, unit = true) {
 /** Where a cable weight sits on the stack, or null if it is not on it. */
 export function cablePlate(ex, w, eq) {
   if (ex.equip !== 'cable' || w == null) return null;
-  const i = CABLE.findIndex((v) => Math.abs(v - w) < 0.05);
+  const stack = stackOf(ex, eq);
+  const i = stack.findIndex((v) => Math.abs(v - w) < 0.05);
   if (i < 0) return null;
-  const shuffled = ex.cableShuffled ?? eq.cableShuffled;
-  const label = shuffled ? CABLE_LABELS[i] : CABLE[i];
+  const shuffled = eq.cableLabels && !ex.stack && (ex.cableShuffled ?? eq.cableShuffled);
+  const label = (shuffled ? eq.cableLabels : stack)[i];
   return { position: i + 1, label, mismatch: Math.abs(label - w) > 0.05 };
 }
 
@@ -126,10 +143,11 @@ export function setupHint(ex, w, eq) {
       return p.mismatch ? `Plate ${p.position} from the top, labelled ${fmt(p.label)}` : `Plate ${p.position} from the top`;
     }
     case 'machine': {
-      if (MACHINE.some((m) => near(m, w))) return hasDial(ex, eq) ? `Pin at ${fmt(w)}, dial at 0` : `Pin at ${fmt(w)}`;
-      for (const m of [...MACHINE].reverse()) {
-        const d = DIAL.find((x) => x && near(r1(m + x), w));
-        if (d && hasDial(ex, eq)) return `Pin at ${fmt(m)}, dial at +${fmt(d)}`;
+      const stack = stackOf(ex, eq);
+      if (stack.some((m) => near(m, w))) return hasDial(ex, eq) ? `Pin at ${fmt(w)}, dial at 0` : `Pin at ${fmt(w)}`;
+      for (const m of [...stack].reverse()) {
+        const d = dialOf(ex, eq).find((x) => near(m + x, w));
+        if (d) return `Pin at ${fmt(m)}, dial at +${fmt(d)}`;
       }
       return '';
     }

@@ -1,6 +1,6 @@
 // Shared interface pieces: text helpers, icons, bottom sheet, messages, pickers.
 import { S, exs, eq, adopt } from './store.js';
-import { CABLE, cablePlate, fmt, setupHint, weightText, EQUIP_NAMES } from './equipment.js';
+import { stackOf, cablePlate, fmt, setupHint, weightText, EQUIP_NAMES } from './equipment.js';
 import { MUSCLES } from './stats.js';
 import { isAndroid } from './native.js';
 
@@ -91,7 +91,7 @@ export function toast(text, { action, onAction, ms = 3200 } = {}) {
   if (ms) toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-const parseNum = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+export const parseNum = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
 /** Ask for a whole or decimal number. */
 export function numberSheet(title, value, { unit = '', decimal = false, min = 0, max = 999 } = {}) {
@@ -115,7 +115,7 @@ export function weightSheet(ex, w) {
   if (ex.equip === 'cable') {
     return new Promise((resolve) => {
       let out = null;
-      const rows = CABLE.map((v) => {
+      const rows = stackOf(ex, eq()).map((v) => {
         const p = cablePlate(ex, v, eq());
         const on = w != null && Math.abs(v - w) < 0.05;
         return `<button class="plate ${on ? 'on' : ''}" data-w="${v}"><span class="pos">${p.position}</span><b>${fmt(v)} kg</b><span class="lab ${p.mismatch ? 'warn' : ''}">${p.mismatch ? `labelled ${fmt(p.label)}` : ''}</span></button>`;
@@ -148,8 +148,9 @@ export function weightSheet(ex, w) {
 export function stackDrawing(ex, w) {
   const p = cablePlate(ex, w, eq());
   if (!p) return '';
-  const bars = CABLE.map((_, i) => `<rect x="0" y="${i * 6}" width="44" height="4.6" rx="1" class="${i < p.position ? 'lift' : ''}"/>`).join('');
-  const y = (p.position - 1) * 6 + 2.3;
+  const plates = stackOf(ex, eq()), step = 120 / plates.length;
+  const bars = plates.map((_, i) => `<rect x="0" y="${i * step}" width="44" height="${step - 1.4}" rx="1" class="${i < p.position ? 'lift' : ''}"/>`).join('');
+  const y = (p.position - 0.5) * step - 0.7;
   return `<button class="stack" data-act="pick-weight" aria-label="${esc(setupHint(ex, w, eq()))}"><svg viewBox="0 0 62 120">${bars}<line x1="38" x2="56" y1="${y}" y2="${y}"/><circle cx="57" cy="${y}" r="3.6"/></svg></button>`;
 }
 
@@ -226,5 +227,10 @@ export function targetText(ex, t) {
   if (ex.kind === 'time') return mmss(hi);
   return `${t.w == null ? 'Pick a weight' : weightText(ex, t.w)} × ${reps}${ex.kind === 'distance' ? ' m' : ''}`;
 }
+// Form pieces
+export const field = (label, name, value, attrs = 'inputmode="numeric"') => `<label><span>${label}</span><input name="${name}" autocomplete="off" value="${esc(value)}" ${attrs}></label>`;
+export const pick = (label, name, opts, cur) => `<label><span>${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+export const toggle = (label, name, on, sub = '') => `<label class="toggle"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" name="${name}" ${on ? 'checked' : ''}></label>`;
+
 export const topBar = (title, { back = true, right = '' } = {}) => `<header class="top">${back ? `<button class="round" data-act="back" aria-label="Back">${icon('back')}</button>` : ''}<h1>${esc(title)}</h1>${right}</header>`;
 export const stretchList = (items) => `<div class="checks">${items.map((s) => `<label><input type="checkbox"><span><b>${esc(s.name)}</b><small>${esc(s.dose)}</small></span></label>`).join('')}</div>`;

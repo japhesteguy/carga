@@ -6,11 +6,12 @@
 <body>Running…
 <script type="module">
   import { run, results } from './harness.js';
-  await import('./progression.test.js');
-  await run();
-  if (location.search === '?report') {
-    await fetch('/report', { method: 'POST', body: JSON.stringify(results.map((r) => (r.pass ? `ok   ${r.name}` : `FAIL ${r.name}: ${r.error}`))) });
-  }
+  const report = (lines) => location.search === '?report' && fetch('/report', { method: 'POST', body: JSON.stringify(lines) });
+  try {
+    await import('./progression.test.js');
+    await run();
+    await report(results.map((r) => (r.pass ? `ok   ${r.name}` : `FAIL ${r.name}: ${r.error}`)));
+  } catch (e) { document.body.textContent = `Stopped: ${e}`; await report([`FAIL the tests could not load: ${e}`]); }
 </script>
 </body>
 </html>
