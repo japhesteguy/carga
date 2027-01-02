@@ -128,7 +128,7 @@ export async function finishActive() {
   const now = Date.now();
   // Forgot to press Finish: count until the last set instead.
   const end = now - lastSet > 20 * 60000 ? lastSet : now;
-  const { rest, cur, ...head } = a;
+  const { rest, cur, seen, ...head } = a;
   const workout = { ...head, end, entries };
   try { await db.finishWorkout(copy(workout)); } catch (e) { console.error(e); app.saveFailed(); return undefined; }
   S.workouts.push(workout);

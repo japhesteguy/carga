@@ -28,16 +28,21 @@ export function nextDraft(e) {
   return s ? { w: s.w, reps: nextReps(e, s) } : { w: e.workW ?? e.target.w, reps: e.target.reps[0] ?? 0 };
 }
 
-/** Adds a new set, a warm-up one while there are any left. The rest counts from set.t. The caller saves. */
-export function logSet(e, set) {
+/** Adds a new set, a warm-up one while there are any left, and prepares the next. Returns its rest: none after the last set of the workout. */
+export function addSet(entries, e, set) {
   const rest = restAfter(e);
   if (warmLeft(e)) {
     (e.warm ??= []).push(set);
-    if (rest) startRest(rest, set.t);
     e.draft = nextDraft(e);
-    return;
+    return rest;
   }
   e.sets.push(set);
-  if (rest && !S.active.entries.every(isDone)) startRest(rest, set.t); else S.active.rest = null;
   e.draft = { w: set.w ?? e.draft.w, reps: nextReps(e, set) };
+  return entries.every(isDone) ? 0 : rest;
+}
+
+/** The same in the open workout. The rest counts from set.t. The caller saves. */
+export function logSet(e, set) {
+  const rest = addSet(S.active.entries, e, set);
+  if (rest) startRest(rest, set.t); else S.active.rest = null;
 }

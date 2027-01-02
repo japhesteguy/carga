@@ -1,7 +1,7 @@
 import { S, app, load, save, backupData } from './store.js';
 import { esc, initSheet, closeSheet, toast, icon, mmss, gifSheet, keepDemo, loadDemo } from './ui.js';
 import { home, afterHome, day, homeActions } from './views/home.js';
-import { train, done, trainActions, resetEditing, restBar } from './views/train.js';
+import { train, done, trainActions, resetEditing, isEditing, restBar } from './views/train.js';
 import { history as historyView, detail, historyActions } from './views/history.js';
 import { progress, records, exercise, progressActions, progressChanges, progressInputs, dragLine } from './views/progress.js';
 import { routine, plan, settings, afterSettings, copiesText, routineActions, routineChanges } from './views/routine.js';
@@ -11,6 +11,7 @@ import { setup, afterSetup, setupDetour, setupBack, setupActions } from './views
 import { ai, aiActions, aiInputs } from './views/ai.js';
 import { tick, keepAwake } from './timer.js';
 import { isAndroid, send, on, copies } from './native.js';
+import { connect, publish } from './remote.js';
 
 const main = document.getElementById('main');
 const tabs = document.getElementById('tabs');
@@ -80,8 +81,9 @@ app.go = (to) => {
 };
 app.saveFailed = () => toast("Couldn't save on this phone. Free some space and try again.", { ms: 8000 });
 
-/** Android keeps a dated copy of everything after each change. Sets reach it when the workout is finished. */
+/** Android shows the sets left, and keeps a dated copy of everything after each change. Sets reach the copy when the workout is finished. */
 app.saved = (what) => {
+  if (['active', 'settings'].includes(what)) publish(isEditing());
   if (!isAndroid || what === 'active' || !S.workouts.length) return;
   const d = new Date(Date.now());
   const date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
@@ -158,8 +160,12 @@ initSheet();
 window.history.scrollRestoration = 'manual';
 try {
   await load();
+  await connect({
+    isEditing,
+    openWorkout: () => app.go('train'),
+    changed: () => { if (['home', 'train'].includes(parse().name)) render(); }, // other screens don't show sets, and may hold what you are typing
+  });
   render();
-  send('hello');
   navigator.storage?.persist?.();
   serviceWorker();
   if (S.active) save('active');

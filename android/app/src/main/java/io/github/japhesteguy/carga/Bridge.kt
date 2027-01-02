@@ -29,6 +29,7 @@ class Bridge(private val activity: MainActivity) : WebMessageListener {
             "hello" -> {
                 Log.i("Carga", "CargaReady") // the build's own check waits for this line
                 sendCopied()
+                send("state", "last" to 0) // no taps yet, but the page waits for this before it shows anything
             }
             "backup" -> copy(m.getString("name"), m.getString("text"))
             "saveFile" -> {
