@@ -4,6 +4,8 @@ import { simulate } from './simulate.js';
 import { ladder } from '../js/equipment.js';
 import { S, load, save, app, backupData, checkBackup, restore, addBackup, planMerge, target, slotOf, startWorkout, exOf, stallOf } from '../js/store.js';
 import { getWorkouts, getKV } from '../js/db.js';
+import { logSet } from '../js/sets.js';
+import { isEditing } from '../js/views/train.js';
 
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => document.querySelector(s);
@@ -169,6 +171,22 @@ export async function flow() {
   await click('.rpe [data-rpe="8"]');
   check('the first real set is set 1', [e0().sets.length, e0().sets[0].w, e0().warm.length], [1, picked, 0]);
   check('full rest after a real set', S.active.rest.total, e0().rest);
+  const open = [isEditing()];
+  await click('.set.done'); open.push(isEditing());
+  await click('[data-act="cancel-edit"]'); open.push(isEditing());
+  check('knows when a set is being corrected', open, [false, true, false]);
+
+  // The same rules without the screen
+  const early = Date.now() - 30000, n0 = e0().sets.length;
+  logSet(e0(), { w: picked, reps: 8, rpe: 8, t: early });
+  check('a set logged earlier starts its rest then', [e0().sets.length, S.active.rest.end], [n0 + 1, early + e0().rest * 1000]);
+  const e1 = S.active.entries[1];
+  Object.assign(e1, { planned: 1, extra: 0, warm: [], warmPlan: [{ w: 10, reps: 8 }], draft: { w: 10, reps: 8 } });
+  logSet(e1, { w: 10, reps: 8, rpe: null, t: early });
+  check('a warm-up set goes to the warm-up, with a short rest', [e1.warm.length, e1.sets.length, S.active.rest, e1.draft.w], [1, 0, { end: early + 60000, total: 60 }, e1.target.w]);
+  S.active.entries = [e1];
+  logSet(e1, { w: 20, reps: 8, rpe: 8, t: early });
+  check('no rest after the last set of the workout', [e1.sets.length, S.active.rest], [1, null]);
   S.active = null;
   await startWorkout('d4'); S.active.entries[0].sets.push({ w: 0, reps: 8, rpe: 8, t: Date.now() }); await go('home'); await go('train');
 

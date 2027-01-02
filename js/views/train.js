@@ -4,23 +4,16 @@ import { nudge, setupHint, weightText } from '../equipment.js';
 import { trackSessions, warmSets, WARM_UPS } from '../progression.js';
 import { allRecords, setText, RECORD_NAMES, workoutMinutes, workoutSets, workoutVolume } from '../stats.js';
 import { startRest, stopRest, changeRest, restLeft, unlockSound } from '../timer.js';
+import { total, isDone, warmLeft, loaded, needsWorkWeight, restAfter, nextReps, nextDraft, logSet } from '../sets.js';
 
 let editing = null; // logged set being corrected: { i, warm }
 const LEFT = { 6: '4 left', 7: '3 left', 8: '2 left', 9: '1 left', 10: 'none left' };
 
 const cur = () => S.active.entries[S.active.cur];
-/** extra: sets added today, or taken away when it is below zero. The routine doesn't change. */
-const total = (e) => Math.max(e.planned + (e.extra ?? 0), e.sets.length);
-const isDone = (e) => e.skipped || e.sets.length >= total(e);
 const setIndex = (e) => editing?.i ?? e.sets.length;
-/** Warm-up sets still to do. Once a real set is logged, the warm-up is over. */
-const warmLeft = (e) => (e.sets.length ? 0 : Math.max(0, (e.warmPlan?.length ?? 0) - (e.warm?.length ?? 0)));
 const inWarm = (e) => (editing ? editing.warm : warmLeft(e) > 0);
-/** No weight known yet: ask for the one of the real sets, and work out the warm-up from it. */
-const needsWorkWeight = (e) => !editing && warmLeft(e) > 0 && e.draft.w == null;
-const restFor = (e) => (inWarm(e) ? Math.min(60, e.rest) : e.rest);
+const askWorkWeight = (e) => !editing && needsWorkWeight(e);
 const logged = (e) => e.sets.length + (e.warm?.length ?? 0);
-const loaded = (e) => e.kind === 'load' || e.kind === 'distance';
 
 function repsStep(e) { return e.kind === 'time' ? 5 : e.kind === 'distance' ? 5 : 1; }
 function repsLabel(e) { return e.kind === 'time' ? 'seconds' : e.kind === 'distance' ? 'metres' : exOf(e.exId).uni ? 'reps per side' : 'reps'; }
@@ -63,7 +56,7 @@ function controls(e, ex) {
   const weight = loaded(e) ? `<div class="stepper"><button data-act="weight" data-d="-1" aria-label="Less weight">${icon('minus')}</button>
       <button class="value" data-act="pick-weight"><b${d.w == null ? ' class="unset"' : ''}>${d.w == null ? 'Set weight' : esc(weightText(ex, d.w, false))}</b><small>${d.w == null ? '' : ex.equip === 'bodyload' || (ex.equip === 'heels' && d.w === 0) ? '' : 'kg'}</small></button>
       <button data-act="weight" data-d="1" aria-label="More weight">${icon('plus')}</button></div>
-      <p class="hint">${needsWorkWeight(e) ? 'For your real sets. The warm-up is worked out from it.' : d.w == null ? '&nbsp;' : esc(setupHint(ex, d.w, eq())) || '&nbsp;'}</p>` : '';
+      <p class="hint">${askWorkWeight(e) ? 'For your real sets. The warm-up is worked out from it.' : d.w == null ? '&nbsp;' : esc(setupHint(ex, d.w, eq())) || '&nbsp;'}</p>` : '';
   const reps = `<div class="stepper"><button data-act="reps" data-d="-1" aria-label="Fewer">${icon('minus')}</button>
       <button class="value" data-act="pick-reps"><b>${d.reps ?? 0}</b><small>${repsLabel(e)}</small></button>
       <button data-act="reps" data-d="1" aria-label="More">${icon('plus')}</button></div>`;
@@ -87,7 +80,7 @@ export const restBar = (e) => {
     return `<div class="rest on" id="rest"><i id="rest-fill" style="width:${(left / S.active.rest.total) * 100}%"></i><span>Rest</span><b id="rest-time">${mmss(left)}</b><button data-act="rest-less" aria-label="15 seconds less">−15</button><button data-act="rest-more" aria-label="15 seconds more">+15</button><button data-act="rest-stop">Skip</button></div>`;
   }
   if (left != null) return '<div class="rest over" id="rest"><b>Rest is over</b><button data-act="rest-stop">OK</button></div>';
-  return e.rest ? `<div class="rest" id="rest"><span>Rest ${mmss(restFor(e))}, starts when you save</span><button data-act="rest-start">Start now</button></div>` : '<div class="rest" id="rest"></div>';
+  return e.rest ? `<div class="rest" id="rest"><span>Rest ${mmss(restAfter(e, inWarm(e)))}, starts when you save</span><button data-act="rest-start">Start now</button></div>` : '<div class="rest" id="rest"></div>';
 };
 
 export function train() {
@@ -142,14 +135,14 @@ const refresh = () => { save('active'); app.render(); };
 function show(i) { editing = null; S.active.cur = i; closeSheet(); refresh(); window.scrollTo(0, 0); }
 
 export const trainActions = {
-  weight(d) { const e = cur(); if (needsWorkWeight(e)) { trainActions['pick-weight'](); return; } e.draft.w = nudge(exOf(e.exId), e.draft.w, +d.d, eq()); refresh(); },
+  weight(d) { const e = cur(); if (askWorkWeight(e)) { trainActions['pick-weight'](); return; } e.draft.w = nudge(exOf(e.exId), e.draft.w, +d.d, eq()); refresh(); },
   reps(d) { const e = cur(); e.draft.reps = Math.max(0, (e.draft.reps ?? 0) + repsStep(e) * +d.d); refresh(); },
   async 'pick-weight'() {
     const e = cur();
     if (editing == null && isDone(e)) return;
     const w = await weightSheet(exOf(e.exId), e.draft.w);
     if (w == null) return;
-    if (needsWorkWeight(e)) {
+    if (askWorkWeight(e)) {
       e.workW = w;
       const done = e.warm?.length ?? 0;
       e.warmPlan = [...e.warmPlan.slice(0, done), ...warmSets({ warm: e.warmPlan.slice(done) }, exOf(e.exId), w, eq())];
@@ -168,26 +161,13 @@ export const trainActions = {
     if (loaded(e) && e.draft.w == null) { await trainActions['pick-weight'](); return; }
     if (!e.draft.reps) { toast(`Set the ${repsLabel(e)} first.`); return; }
     const set = { w: loaded(e) ? e.draft.w : null, reps: e.draft.reps, rpe: d.rpe ? +d.rpe : null, t: Date.now() };
-    if (inWarm(e)) {
-      if (editing) { e.warm[editing.i] = { ...set, t: e.warm[editing.i].t }; editing = null; }
-      else {
-        const rest = restFor(e);
-        (e.warm ??= []).push(set);
-        if (rest) startRest(rest);
-      }
-      e.draft = nextDraft(e);
-      refresh();
-      return;
-    }
-    if (editing != null) {
-      e.sets[editing.i] = { ...set, t: e.sets[editing.i].t };
+    if (!editing) logSet(e, set);
+    else {
+      const { i, warm } = editing, list = warm ? e.warm : e.sets;
+      list[i] = { ...set, t: list[i].t };
       editing = null;
-    } else {
-      e.sets.push(set);
-      const allDone = S.active.entries.every(isDone);
-      if (e.rest && !allDone) startRest(e.rest); else S.active.rest = null;
+      e.draft = warm ? nextDraft(e) : { w: set.w ?? e.draft.w, reps: nextReps(e, set) };
     }
-    e.draft = { w: set.w ?? e.draft.w, reps: nextReps(e, set) };
     refresh();
   },
   'edit-set'(d) { const e = cur(); editing = { i: +d.i, warm: !!d.warm }; const s = (d.warm ? e.warm : e.sets)[editing.i]; e.draft = { w: s.w, reps: s.reps }; app.render(); },
@@ -276,29 +256,13 @@ export const trainActions = {
     if (w) app.go(`done/${w.id}`);
     else if (w === null) { app.go('home'); toast('Workout ended.'); }
   },
-  'rest-start'() { unlockSound(); startRest(restFor(cur())); refresh(); },
+  'rest-start'() { unlockSound(); const e = cur(); startRest(restAfter(e, inWarm(e))); refresh(); },
   'rest-more'() { changeRest(15); app.render(); },
   'rest-less'() { changeRest(-15); app.render(); },
   'rest-stop'() { stopRest(); app.render(); },
   async 'stall-ok'(d) { await answerStall(d, true); },
   async 'stall-tired'(d) { await answerStall(d, false); },
 };
-
-function nextReps(e, s) {
-  const goal = e.target.reps[e.sets.length] ?? e.target.reps[e.target.reps.length - 1];
-  if (e.kind === 'max') return s.reps;
-  return s.w === e.target.w && goal ? goal : s.reps;
-}
-
-/** What to do next: a warm-up set, the first real set, or one after the last. */
-function nextDraft(e) {
-  if (warmLeft(e)) {
-    const i = e.warm?.length ?? 0;
-    return { w: e.warmPlan[i].w, reps: e.warmPlan[i].reps };
-  }
-  const s = e.sets[e.sets.length - 1];
-  return s ? { w: s.w, reps: nextReps(e, s) } : { w: e.workW ?? e.target.w, reps: e.target.reps[0] ?? 0 };
-}
 
 let stallEntry = null;
 function stallSheet(e) {
@@ -340,3 +304,4 @@ export function done(id) {
   <div class="sticky"><button class="btn primary" data-act="go" data-to="home">Done</button></div>`;
 }
 export const resetEditing = () => { editing = null; };
+export const isEditing = () => editing != null;

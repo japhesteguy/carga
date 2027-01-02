@@ -28,9 +28,9 @@ function beep() {
   });
 }
 
-export function startRest(seconds) {
+export function startRest(seconds, from = Date.now()) {
   if (!S.active || !seconds) return;
-  S.active.rest = { end: Date.now() + seconds * 1000, total: seconds };
+  S.active.rest = { end: from + seconds * 1000, total: seconds };
   rang = null;
 }
 export function changeRest(delta) {
