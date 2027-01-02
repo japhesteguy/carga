@@ -3,6 +3,7 @@ import * as db from './db.js';
 import { DEFAULT_EQUIPMENT, upgradeGym } from './equipment.js';
 import { blockWeek, blockStart, nextTarget, warmSets, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
 import { muscleSets } from './stats.js';
+import { checkFile, ID } from './draft.js';
 
 const DAY = 86400000;
 const DEFAULT_SETTINGS = { equipment: DEFAULT_EQUIPMENT, sound: true, alt: {}, lastBackup: 0, firstUse: 0 };
@@ -192,13 +193,20 @@ export async function applyRoutine(next) {
 }
 export const hasNewRoutine = () => S.bundled.version > S.routine.version;
 
+/** A routine file can come from anyone, so it gets every check. */
 export function checkRoutine(r) {
+  const [error] = checkFile(r).errors;
+  if (error) throw new Error(error);
+  return r;
+}
+/** A routine inside a backup was already in use: only what would break the app or the page is refused. */
+function checkSavedRoutine(r) {
   const okWarm = (list) => list === undefined || (Array.isArray(list) && list.length <= 4
     && list.every((x) => typeof x?.pct === 'number' && typeof x.reps === 'number' && x.pct >= 0 && x.pct <= 100 && x.reps > 0));
-  const okSlot = (s) => s && typeof s.id === 'string' && r.exercises[s.ex] && s.sets > 0 && okWarm(s.warm);
+  const okId = (id) => typeof id === 'string' && ID.test(id);
+  const okSlot = (s) => s && okId(s.id) && r.exercises[s.ex] && s.sets > 0 && okWarm(s.warm);
   if (!r || typeof r.exercises !== 'object' || !Array.isArray(r.days) || !r.days.length || !r.block?.start || !Array.isArray(r.block.phases)
-    || !r.days.every((d) => d.id && Array.isArray(d.slots) && d.slots.every(okSlot))) throw new Error('This is not a routine file.');
-  return r;
+    || !Object.keys(r.exercises).every(okId) || !r.days.every((d) => okId(d.id) && Array.isArray(d.slots) && d.slots.every(okSlot))) throw new Error('This is not a routine file.');
 }
 
 export function backupData() {
@@ -206,7 +214,7 @@ export function backupData() {
 }
 export function checkBackup(b) {
   if (b?.app !== 'carga' || b.format !== 1 || !Array.isArray(b.workouts)) throw new Error('This is not a backup from this app.');
-  checkRoutine(b.routine);
+  checkSavedRoutine(b.routine);
   const okSet = (s) => typeof s.reps === 'number' && (s.w == null || typeof s.w === 'number') && (s.rpe == null || typeof s.rpe === 'number');
   if (!b.workouts.every((w) => typeof w.id === 'number' && typeof w.start === 'number' && Array.isArray(w.entries) && w.entries.every((e) => Array.isArray(e.sets) && e.sets.every(okSet)
     && (e.warm === undefined || (Array.isArray(e.warm) && e.warm.every(okSet)))))) {

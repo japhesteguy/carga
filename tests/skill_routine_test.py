@@ -175,6 +175,30 @@ class Build(unittest.TestCase):
             self.assertIn(words, str(e.exception))
 
 
+class SharedExamples(unittest.TestCase):
+    """tests/drafts.json runs against the app too, in draft.test.js. Both must build the same routine."""
+    cases = json.loads(app_file("tests", "drafts.json"))
+
+    def test_good(self):
+        for case in self.cases["good"]:
+            got = R.build(copy.deepcopy(case["draft"]), TODAY)[0]
+            self.assertEqual(R.check(got)[0], [], case["name"])
+            got = json.loads(json.dumps(got))
+            del got["version"]
+            for e in got["exercises"].values():
+                e.pop("dial", None)
+                e.pop("cableShuffled", None)
+            self.assertEqual(got, case["routine"], case["name"])
+
+    def test_bad(self):
+        for case in self.cases["bad"]:
+            try:
+                errors = R.check(R.build(copy.deepcopy(case["draft"]), TODAY)[0])[0]
+            except R.DraftError as e:
+                errors = [e]
+            self.assertTrue(errors, case["name"])
+
+
 class Check(unittest.TestCase):
     def setUp(self):
         self.good = R.build(draft({"ex": "bench-barbell", "sets": 3, "reps": "8-10", "start": {"w": 60}}), TODAY)[0]

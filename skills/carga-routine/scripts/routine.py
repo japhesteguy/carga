@@ -275,7 +275,7 @@ def build(draft, today):
                 slot["start"] = parse_start(s["start"], lo if written_range else hi, where)
             slots.append(slot)
         weekday = parse_weekday(d["weekday"], f"Day {n}") if all(given) else DEFAULT_DAYS[len(days_in)][n - 1]
-        days.append(dict(id=f"d{n}", number=n, name=d.get("name") or f"Day {n}", weekday=weekday, slots=slots,
+        days.append(dict(id=f"d{n}", number=n, name=d.get("name") or f"{'Día' if lang == 'es' else 'Day'} {n}", weekday=weekday, slots=slots,
                          warmup=items(d.get("warmup"), f"Day {n}"), cooldown=items(d.get("cooldown"), f"Day {n}")))
 
     start = draft.get("start")
@@ -290,7 +290,7 @@ def build(draft, today):
     unused = sorted(set(changes) - set(exercises))
     if unused:
         raise DraftError(f'exercises: defined but not used on any day: {", ".join(unused)}')
-    routine = dict(version=int(today.strftime("%Y%m%d")), name=draft.get("name") or "My routine",
+    routine = dict(version=int(today.strftime("%Y%m%d")), name=draft.get("name") or ("Mi rutina" if lang == "es" else "My routine"),
                    block=dict(start=start, phases=phases), exercises=exercises, days=days)
     return routine, assumed
 

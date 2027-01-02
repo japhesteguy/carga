@@ -9,6 +9,7 @@
   const report = (lines) => location.search === '?report' && fetch('/report', { method: 'POST', body: JSON.stringify(lines) });
   try {
     await import('./progression.test.js');
+    await import('./draft.test.js');
     await run();
     await report(results.map((r) => (r.pass ? `ok   ${r.name}` : `FAIL ${r.name}: ${r.error}`)));
   } catch (e) { document.body.textContent = `Stopped: ${e}`; await report([`FAIL the tests could not load: ${e}`]); }
