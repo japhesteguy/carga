@@ -1,5 +1,6 @@
-import { S, app, exs, eq, exOf, dayOf, phaseNow, target, chosenEx, doneThisWeek, suggestedDay, startWorkout, hasNewRoutine, backupDue } from '../store.js';
-import { esc, icon, plural, kg, relDate, duration, changeMark, targetText, topBar, stretchList, confirmSheet, rpeText, rangeText, warmText } from '../ui.js';
+import { S, app, exs, eq, exOf, dayOf, phaseNow, target, chosenEx, doneThisWeek, suggestedDay, startWorkout, hasRoutine, backupDue } from '../store.js';
+import { esc, icon, plural, kg, relDate, duration, changeMark, targetText, topBar, stretchList, confirmSheet, rpeText, rangeText, warmText, dayTitle } from '../ui.js';
+import { choicesHtml } from './setup.js';
 import { bodySvg } from '../bodymap.js';
 import { blockStart } from '../progression.js';
 import { isAndroid, copies } from '../native.js';
@@ -56,26 +57,25 @@ export function home() {
   const ups = changes.filter((c) => c.change === 'up').length;
   const recs = allRecords(S.workouts, exs()).filter((r) => r.t >= range.from).length;
   const max = Math.max(...t.bars.map((b) => b.value), 1);
-  const notice = hasNewRoutine()
-    ? `<button class="notice" data-act="new-routine"><b>New routine available</b><span>Your history and weights stay.</span></button>`
-    : isAndroid ? (copies.ok ? '' : '<button class="notice" data-act="backup"><b>The automatic copy failed</b><span>Tap to save one yourself.</span></button>')
+  const notice = isAndroid ? (copies.ok ? '' : '<button class="notice" data-act="backup"><b>The automatic copy failed</b><span>Tap to save one yourself.</span></button>')
     : backupDue() ? `<button class="notice" data-act="backup"><b>Back up your workouts</b><span>They are only on this phone. It takes one tap.</span></button>` : '';
-  return `<header class="home-head"><div><h1>${esc(weekText())}</h1></div><button class="round" data-act="go" data-to="settings" aria-label="Settings">${icon('gear')}</button></header>
+  return `<header class="home-head"><div><h1>${hasRoutine() ? esc(weekText()) : 'Add your routine'}</h1></div><button class="round" data-act="go" data-to="settings" aria-label="Settings">${icon('gear')}</button></header>
   ${notice}
-  <section class="carousel" id="days" aria-label="Your 5 days">${days.map((d) => dayCard(d, { today: d === today, done: done.has(d.id) })).join('')}</section>
+  ${hasRoutine() ? `<section class="carousel" id="days" aria-label="Your days">${days.map((d) => dayCard(d, { today: d === today, done: done.has(d.id) })).join('')}</section>
   <nav class="week-dots" aria-label="This week">${days.map((d) => `<button data-act="show-day" data-day="${d.id}" class="${done.has(d.id) ? 'done' : d === today ? 'now' : ''}" aria-label="${WEEKDAYS[d.weekday]}, ${done.has(d.id) ? 'done' : 'pending'}">${WEEKDAYS[d.weekday].slice(0, 3)}<i>${done.has(d.id) ? icon('check') : ''}</i></button>`).join('')}</nav>
-  ${today ? '' : '<p class="rest-day">Rest day. The next pending workout is ready if you want it.</p>'}
-  <section><div class="sec-head"><h2>Past workouts</h2>${recent.length ? '<button data-act="go" data-to="history">See all</button>' : ''}</div>
+  ${today ? '' : '<p class="rest-day">Rest day. The next pending workout is ready if you want it.</p>'}` : choicesHtml()}
+  ${hasRoutine() || S.workouts.length ? `<section><div class="sec-head"><h2>Past workouts</h2>${recent.length ? '<button data-act="go" data-to="history">See all</button>' : ''}</div>
     ${recent.length ? `<div class="grid">${recent.map(historyTile).join('')}</div>` : '<p class="empty">Your finished workouts appear here, with the muscles you trained in blue.</p>'}</section>
   <section><div class="sec-head"><h2>Progress this week</h2><button data-act="go" data-to="progress">See all</button></div>
     <button class="card prog-card" data-act="go" data-to="progress">
       <span class="grow"><span class="num-l">${kg(t.total)} <small>kg lifted</small></span>${trend(t.change, 'last week so far')}
       <span class="facts"><span><b>${ups}</b> ${ups === 1 ? 'weight goes up' : 'weights go up'}</span><span><b>${recs}</b> ${recs === 1 ? 'record' : 'records'}</span></span></span>
       <svg class="spark" viewBox="0 0 84 56" aria-hidden="true">${t.bars.map((b, i) => `<rect x="${i * 12}" y="${54 - Math.max(2, (b.value / max) * 52)}" width="8" height="${Math.max(2, (b.value / max) * 52)}" rx="2" class="${b.value ? 'on' : ''}"/>`).join('')}</svg>
-    </button></section>`;
+    </button></section>` : ''}`;
 }
 
 export function afterHome() {
+  if (!hasRoutine()) return;
   const { day } = suggestedDay();
   showDay(S.active?.dayId ?? day.id, false);
 }
@@ -96,7 +96,7 @@ export function day(id) {
     return `<button class="row" data-act="go" data-to="exercise/${ex.id}"><span class="grow"><b>${esc(ex.name)}</b><small>${plural(t.plan.sets, 'set')}${warmText(s, ex)}, ${rangeText({ ...s, kind: ex.kind, uni: ex.uni })}${t.plan.caps ? `, ${rpeText(t.plan.caps)}` : ''}</small></span><span class="row-val">${['up', 'down'].includes(t.change) ? changeMark(t.change) : ''}${esc(targetText(ex, t))}</span></button>`;
   };
   const opt = d.slots.filter((s) => s.optional);
-  return `${topBar(`Día ${d.number}: ${d.name}`)}
+  return `${topBar(dayTitle(d))}
   <p class="muted lead">${weekText()}</p>
   <details class="card fold"><summary>Warm-up <small>${d.warmup.length} steps</small></summary>${stretchList(d.warmup)}</details>
   <div class="list">${d.slots.filter((s) => !s.optional).map(row).join('')}</div>

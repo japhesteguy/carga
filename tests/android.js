@@ -1,6 +1,7 @@
 // The web side of the Android app, with tests/android.before.js in place of Android.
 // Run it with py tools/run_tests.py
-import { S, save, startWorkout, slotOf } from '../js/store.js';
+import { useSample } from './sample.js';
+import { S, app, load, save, startWorkout, slotOf } from '../js/store.js';
 import { openSheet } from '../js/ui.js';
 
 const { sent, fromAndroid } = window;
@@ -16,6 +17,7 @@ export async function android() {
   await wait(300);
   check('says hello', sent[0]?.type, 'hello');
   check('no service worker', (await navigator.serviceWorker.getRegistrations()).length, 0);
+  await useSample(); await load(); app.render();
 
   // Back up now
   await go('settings');

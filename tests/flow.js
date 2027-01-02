@@ -206,17 +206,6 @@ export async function flow() {
   check('adding it twice changes nothing', S.workouts.length, own + 1);
   await restore(checkBackup(JSON.parse(copy))); app.render();
 
-  // A routine saved before warm-up sets existed gets them, and keeps its own changes
-  const old = JSON.parse(copy);
-  for (const d of old.routine.days) { d.warmup.push({ name: 'Series de aproximación', dose: 'x' }); for (const s of d.slots) delete s.warm; }
-  Object.assign(old.routine.days[0].slots[0], { start: { w: 22.5, reps: 8 }, sets: 3 });
-  await restore(checkBackup(old)); app.render();
-  check('an older routine gets its warm-up sets', S.routine.days.map((d) => d.slots.filter((s) => s.warm).map((s) => s.id).join(' ')), ['d1-1', 'd2-2', 'd3-1 d3-2', 'd4-1', 'd5-1 d5-2']);
-  check('and keeps its weights and sets', [slotOf('d1-1').start, slotOf('d1-1').sets], [{ w: 22.5, reps: 8 }, 3]);
-  check('the written line is gone', S.routine.days.some((d) => d.warmup.some((x) => x.name === 'Series de aproximación')), false);
-  check('on disk too', (await getKV('routine')).days[0].slots[0].warm, [{ pct: 50, reps: 10 }]);
-  await restore(checkBackup(JSON.parse(copy))); app.render();
-
   // Routine editing
   await go('plan/d1');
   await click('[data-act="edit-slot"][data-slot="d1-1"]');

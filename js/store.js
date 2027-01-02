@@ -3,51 +3,40 @@ import * as db from './db.js';
 import { DEFAULT_EQUIPMENT, upgradeGym } from './equipment.js';
 import { blockWeek, blockStart, nextTarget, warmSets, trackKey, trackSessions, findStall, weekStart, VOLUME_LIMIT } from './progression.js';
 import { muscleSets } from './stats.js';
-import { checkFile, ID } from './draft.js';
+import { checkFile, ID, dayText } from './draft.js';
 
 const DAY = 86400000;
 const DEFAULT_SETTINGS = { equipment: DEFAULT_EQUIPMENT, sound: true, alt: {}, lastBackup: 0, firstUse: 0 };
 const DEFAULT_ADJUST = { halved: {}, stallAck: {} };
 
-/** library: every exercise Carga knows, by id. The routine keeps its own copy of the ones it uses. */
-export const S = { library: {}, routine: null, bundled: null, settings: null, adjust: null, workouts: [], active: null };
+/**
+ * library: every exercise Carga knows, by id. The routine keeps its own copy of the ones it uses.
+ * settings.setup: the step of the first setup to show, only until it ends. settings.lang: es or en, missing on phones from before it existed.
+ */
+export const S = { library: {}, routine: null, settings: null, adjust: null, workouts: [], active: null };
 /** The router fills these in, so views can call them without importing it. saved(what) runs after each change is on disk. */
 export const app = { render() {}, go() {}, saveFailed() {}, saved() {} };
 
 const withIds = (r) => { for (const [id, e] of Object.entries(r.exercises)) e.id = id; return r; };
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
+/** A routine without days means there is none yet. */
+export const emptyRoutine = () => ({ version: 0, name: '', block: { start: dayText(new Date(Date.now())), phases: ['full', 'full', 'full', 'full'] }, exercises: {}, days: [] });
+export const hasRoutine = () => S.routine.days.length > 0;
+
 export async function load() {
-  const [library, bundled, routine, settings, adjust, active, workouts] = await Promise.all([
-    fetch('data/exercises.json').then((r) => r.json()), fetch('data/routine.json').then((r) => r.json()),
+  const [library, routine, settings, adjust, active, workouts] = await Promise.all([
+    fetch('data/exercises.json').then((r) => r.json()),
     db.getKV('routine'), db.getKV('settings'), db.getKV('adjust'), db.getKV('active'), db.getWorkouts(),
   ]);
   S.library = Object.fromEntries(Object.entries(library).map(([id, e]) => [id, { id, ...e }]));
-  S.bundled = withIds(bundled);
-  S.routine = withIds(routine ?? copy(bundled));
-  S.settings = { ...DEFAULT_SETTINGS, ...settings, equipment: copy(settings ? upgradeGym(settings.equipment) : DEFAULT_EQUIPMENT) };
+  S.routine = withIds(routine ?? emptyRoutine());
+  const isNew = !routine && !settings && !active && !workouts.length;
+  S.settings = { ...DEFAULT_SETTINGS, ...(isNew ? { setup: 'welcome', lang: navigator.language?.startsWith('es') ? 'es' : 'en' } : settings), equipment: copy(settings ? upgradeGym(settings.equipment) : DEFAULT_EQUIPMENT) };
   S.adjust = { ...DEFAULT_ADJUST, ...adjust };
   S.active = active ?? null;
   S.workouts = workouts.sort((a, b) => a.start - b.start);
-  if (addWarmUps(S.routine) || !routine) await save('routine');
   if (!S.settings.firstUse) { S.settings.firstUse = Date.now(); await save('settings'); }
-}
-
-/** Routines saved before warm-up sets existed get them from the bundled one. Everything else in them stays. */
-function addWarmUps(r) {
-  if (r.name !== S.bundled.name) return false;
-  let changed = false;
-  for (const day of S.bundled.days) {
-    const mine = r.days.find((d) => d.id === day.id);
-    for (const { id, ex, warm } of day.slots) {
-      const s = mine?.slots.find((x) => x.id === id && x.ex === ex);
-      if (!warm || !s || s.warm) continue;
-      s.warm = copy(warm);
-      mine.warmup = mine.warmup.filter((x) => x.name !== 'Series de aproximación'); // now they are sets
-      changed = true;
-    }
-  }
-  return changed;
 }
 
 /** what: routine, settings, adjust or active */
@@ -68,11 +57,13 @@ export async function removeWorkout(id) {
 export const exs = () => S.routine.exercises;
 export const exOf = (id) => S.routine.exercises[id] ?? { id, name: id, equip: 'bodyweight', kind: 'load', primary: null, secondary: [], mult: 1 };
 export const eq = () => S.settings.equipment;
+/** The name of a library exercise in the language of this phone. */
+export const libraryName = (e) => (S.settings.lang === 'en' ? e.en : e.name);
 /** Copies an exercise of the library into the routine, so its history never depends on the library. */
 export async function adopt(id) {
   if (exs()[id] || !S.library[id]) return;
   const { en, gif, similar, ...ex } = S.library[id];
-  exs()[id] = copy(ex);
+  exs()[id] = { ...copy(ex), name: libraryName(S.library[id]) };
   await save('routine');
 }
 /** Sets and reps for an exercise the routine has never used. */
@@ -191,7 +182,6 @@ export async function applyRoutine(next) {
   S.adjust.halved = {};
   await Promise.all([save('routine'), save('settings'), save('adjust')]);
 }
-export const hasNewRoutine = () => S.bundled.version > S.routine.version;
 
 /** A routine file can come from anyone, so it gets every check. */
 export function checkRoutine(r) {
@@ -205,7 +195,7 @@ function checkSavedRoutine(r) {
     && list.every((x) => typeof x?.pct === 'number' && typeof x.reps === 'number' && x.pct >= 0 && x.pct <= 100 && x.reps > 0));
   const okId = (id) => typeof id === 'string' && ID.test(id);
   const okSlot = (s) => s && okId(s.id) && r.exercises[s.ex] && s.sets > 0 && okWarm(s.warm);
-  if (!r || typeof r.exercises !== 'object' || !Array.isArray(r.days) || !r.days.length || !r.block?.start || !Array.isArray(r.block.phases)
+  if (!r || typeof r.exercises !== 'object' || !Array.isArray(r.days) || !r.block?.start || !Array.isArray(r.block.phases)
     || !Object.keys(r.exercises).every(okId) || !r.days.every((d) => okId(d.id) && Array.isArray(d.slots) && d.slots.every(okSlot))) throw new Error('This is not a routine file.');
 }
 
@@ -223,7 +213,8 @@ export function checkBackup(b) {
   return b;
 }
 export async function restore(b) {
-  await db.replaceAll({ kv: { routine: b.routine, settings: b.settings, adjust: b.adjust, active: b.active ?? null }, workouts: b.workouts });
+  const { setup, ...settings } = b.settings ?? {}; // whoever restores a backup is not new
+  await db.replaceAll({ kv: { routine: b.routine, settings, adjust: b.adjust, active: b.active ?? null }, workouts: b.workouts });
   await load();
   app.saved('active'); app.saved('workouts');
 }
@@ -236,16 +227,17 @@ export function planMerge(b) {
   const date = (w) => new Date(w.start).toDateString();
   const here = S.active && setsIn(S.active) ? [...S.workouts, S.active] : S.workouts;
   const added = b.workouts.filter((w) => !here.some((x) => x.id === w.id || (x.dayId === w.dayId && date(x) === date(w))));
-  return { added, newRoutine: b.routine.version > S.routine.version };
+  return { added, newRoutine: b.routine.days.length > 0 && (!hasRoutine() || b.routine.version > S.routine.version) };
 }
 
 /** Adds a backup to what is on this phone. Settings and the open workout stay. */
 export async function addBackup(b) {
   const { added, newRoutine } = planMerge(b);
-  const kv = {};
+  const { setup, ...settings } = S.settings;
+  const kv = { settings: copy(settings) };
   if (newRoutine) {
     kv.routine = copy(mergeRoutine(b.routine));
-    kv.settings = copy({ ...S.settings, alt: {} });
+    kv.settings.alt = {};
     kv.adjust = copy({ ...S.adjust, halved: {} });
     if (S.active && !setsIn(S.active)) kv.active = null; // opened with the old targets, nothing logged
   }

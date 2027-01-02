@@ -1,6 +1,7 @@
 # Private: never upload the spreadsheet, backups or planning notes
 *.xlsx
 carga-backup*.json
+carga-routine*.json
 PLAN.md
 docs/superpowers/
 .claude/

@@ -2,7 +2,7 @@ import { test, eq, ok } from './harness.js';
 import { OLD_GYM as E, DEFAULT_EQUIPMENT as N, ladder, stepUp, stepDown, cablePlate, setupHint, nudge, makeStack, stackParts, upgradeGym, weightText } from '../js/equipment.js';
 import { nextTarget, prescribe, blockWeek, findStall, trackSessions, topReps, weekStart, warmSets, WARM_UPS } from '../js/progression.js';
 
-const routine = await (await fetch('../data/routine.json')).json();
+const routine = await (await fetch('routine.json')).json();
 const EX = Object.fromEntries(Object.entries(routine.exercises).map(([id, e]) => [id, { id, ...e }]));
 const slotOf = (id, day) => routine.days[day - 1].slots.find((s) => s.ex === id);
 const WEEK = 7 * 86400000;

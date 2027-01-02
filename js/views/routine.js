@@ -1,5 +1,6 @@
-import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, addBackup, planMerge, hasLogs, hasNewRoutine, defaultSlot } from '../store.js';
-import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm, warmText, webLink, field, pick, toggle } from '../ui.js';
+import { S, app, save, exOf, exs, eq, dayOf, applyRoutine, checkRoutine, backupData, checkBackup, restore, addBackup, planMerge, hasLogs, hasRoutine, defaultSlot } from '../store.js';
+import { esc, icon, plural, mmss, topBar, exerciseSheet, openSheet, closeSheet, sheetHead, confirmSheet, toast, rangeText, rpeText, relDate, norm, warmText, webLink, field, pick, toggle, dayTitle } from '../ui.js';
+import { choicesHtml } from './setup.js';
 import { EQUIP_NAMES, dialOf, makeStack, stackParts } from '../equipment.js';
 import { plateFields, readPlates, stackFields, readStack, dialFields, readDial } from './gym.js';
 import { MUSCLES } from '../stats.js';
@@ -11,15 +12,15 @@ const caps = (s) => (s.rpe ? [s.rpe[1], s.rpeLast ?? s.rpe[1]] : null);
 
 export function routine() {
   return `${topBar('Routine', { back: false, right: `<button class="round" data-act="go" data-to="settings" aria-label="Settings">${icon('gear')}</button>` })}
-  <p class="muted lead">${weekText()}</p>
-  ${hasNewRoutine() ? '<button class="notice" data-act="new-routine"><b>New routine available</b><span>Your history and weights stay.</span></button>' : ''}
-  <div class="list">${S.routine.days.map((d) => `<button class="row" data-act="go" data-to="plan/${d.id}"><span class="grow"><b>Día ${d.number}: ${esc(d.name)}</b><small>${plural(d.slots.length, 'exercise')}, ${plural(d.slots.filter((s) => !s.optional).reduce((n, s) => n + s.sets, 0), 'main set')}</small></span>${icon('next')}</button>`).join('')}</div>`;
+  ${hasRoutine() ? '' : `<p class="muted lead">Add your routine</p>${choicesHtml()}`}
+  ${hasRoutine() ? `<p class="muted lead">${weekText()}</p>
+  <div class="list">${S.routine.days.map((d) => `<button class="row" data-act="go" data-to="plan/${d.id}"><span class="grow"><b>${esc(dayTitle(d))}</b><small>${plural(d.slots.length, 'exercise')}, ${plural(d.slots.filter((s) => !s.optional).reduce((n, s) => n + s.sets, 0), 'main set')}</small></span>${icon('next')}</button>`).join('')}</div>` : ''}`;
 }
 
 export function plan(dayId) {
   const d = dayOf(dayId);
   if (!d) return topBar('Day not found');
-  return `${topBar(`Día ${d.number}: ${d.name}`)}<p class="muted lead">Tap an exercise to change it.</p>
+  return `${topBar(dayTitle(d))}<p class="muted lead">Tap an exercise to change it.</p>
   <div class="list">${d.slots.map((s, i) => {
     const ex = exOf(s.ex);
     return `<div class="row"><button class="grow" data-act="edit-slot" data-day="${d.id}" data-slot="${s.id}"><b>${esc(ex.name)}</b><small>${plural(s.sets, 'set')}${warmText(s, ex)}, ${rangeText({ ...s, kind: ex.kind, uni: ex.uni })}${s.rpe ? `, ${rpeText(caps(s))}` : ''}${s.optional ? ', optional' : ''}</small></button>
@@ -69,7 +70,7 @@ function slotSheet(dayId, slotId) {
     await save('routine'); closeSheet(); app.render(); toast('Changes saved.');
   };
   document.getElementById('remove-slot').onclick = async () => {
-    if (!(await confirmSheet('Remove this exercise?', `${ex.name} leaves Día ${d.number}. Its history stays.`, 'Remove exercise', true))) return;
+    if (!(await confirmSheet('Remove this exercise?', `${ex.name} leaves ${dayTitle(d)}. Its history stays.`, 'Remove exercise', true))) return;
     d.slots = d.slots.filter((x) => x !== s);
     await save('routine'); app.render(); toast('Exercise removed.');
   };
@@ -94,7 +95,7 @@ function newExerciseSheet() {
       const f = new FormData(e.target);
       const name = f.get('name').trim();
       if (!name) return;
-      if ([...Object.values(exs()), ...Object.values(S.library)].some((x) => norm(x.name) === norm(name))) { toast('You already have an exercise with that name.'); return; }
+      if ([...Object.values(exs()), ...Object.values(S.library)].some((x) => [x.name, x.en ?? ''].some((n) => norm(n) === norm(name)))) { toast('You already have an exercise with that name.'); return; }
       const equip = f.get('equip'), uni = f.has('uni');
       const id = `own-${Date.now()}`;
       exs()[id] = { id, name, equip, kind: 'load', primary: f.get('primary'), secondary: [], compound: !!f.get('compound'), uni, mult: (equip === 'dumbbell' || uni) ? 2 : 1 };
@@ -123,7 +124,7 @@ export function settings() {
     ${e.cableLabels ? toggle('Cable labels are out of order', 'cableShuffled', e.cableShuffled, 'Shows the plate position and its real weight') : ''}
     <button class="btn">Save equipment</button></form>
   <h2>Workout</h2><div class="card pad fields">${toggle('Sound when rest ends', 'sound', S.settings.sound).replace('<input', '<input data-change="sound"')}
-    <label><span>Block starts on</span><input type="date" data-change="block-start" value="${esc(S.routine.block.start)}"></label></div>
+    ${hasRoutine() ? `<label><span>Block starts on</span><input type="date" data-change="block-start" value="${esc(S.routine.block.start)}"></label>` : ''}</div>
   <h2>New routine</h2><div class="card pad"><p>Load a routine file. Exercises that stay keep their history and weights.</p><button class="btn" data-act="load-routine">Load routine file</button></div>
   <p class="muted small credit">${plural(S.workouts.length, 'workout')} on this phone. Some exercise names are adapted from ${webLink('wger', 'https://wger.de')}, ${webLink('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0')}.${isAndroid ? '' : ` GIFs come from ${webLink('AscendAPI (ExerciseDB)', 'https://ascendapi.com')} over the internet, when an exercise is on screen.`}</p>`;
 }
@@ -196,12 +197,9 @@ export const routineActions = {
     dayOf(d.day).slots.push(slot);
     await save('routine'); app.render(); slotSheet(d.day, slot.id);
   },
-  async 'new-routine'() {
-    if (await confirmSheet('Use the new routine?', 'It replaces your 5 days, including changes you made here. Your history and weights stay.', 'Use new routine')) { await applyRoutine(S.bundled); app.render(); toast('New routine ready.'); }
-  },
   async 'load-routine'() {
     const r = await readFile(checkRoutine);
-    if (r && await confirmSheet('Use this routine?', `${plural(r.days.length, 'day')}, starting ${r.block.start}. It replaces your current days. Your history and weights stay.`, 'Use this routine')) { await applyRoutine(r); app.go('routine'); toast('New routine ready.'); }
+    if (r && await confirmSheet('Use this routine?', `${plural(r.days.length, 'day')}, starting ${r.block.start}.${hasRoutine() ? ' It replaces your current days. Your history and weights stay.' : ''}`, 'Use this routine')) { await applyRoutine(r); app.go('routine'); toast('New routine ready.'); }
   },
   async backup() {
     const name = `carga-backup-${new Date().toISOString().slice(0, 10)}.json`;

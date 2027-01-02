@@ -44,9 +44,9 @@ class SameAsTheApp(unittest.TestCase):
         block = re.search(r"export const WARM_UPS = (\[.*?\]\])\n", app_file("js", "progression.js"))[1]
         self.assertEqual([[tuple(x) for x in scheme] for scheme in json.loads(block)], R.WARM_UPS)
 
-    def test_catalogue_has_every_exercise_of_the_bundled_routine(self):
+    def test_catalogue_has_every_exercise_of_the_real_routine(self):
         catalogue = R.load_catalogue("es")
-        for ex_id, e in json.loads(app_file("data", "routine.json"))["exercises"].items():
+        for ex_id, e in json.loads(app_file("tests", "routine.json"))["exercises"].items():
             self.assertEqual(catalogue.get(ex_id), e, ex_id)
 
     def test_the_app_has_the_same_catalogue(self):
@@ -58,8 +58,8 @@ class SameAsTheApp(unittest.TestCase):
             e.pop("similar", None)
         self.assertEqual(app, R.load_catalogue("es"))
 
-    def test_bundled_routine_passes(self):
-        self.assertEqual(R.check(json.loads(app_file("data", "routine.json")))[0], [])
+    def test_real_routine_passes(self):
+        self.assertEqual(R.check(json.loads(app_file("tests", "routine.json")))[0], [])
 
 
 class Catalogue(unittest.TestCase):
@@ -76,8 +76,8 @@ class Catalogue(unittest.TestCase):
 
 
 class Build(unittest.TestCase):
-    def test_rebuilds_the_bundled_routine(self):
-        want = json.loads(app_file("data", "routine.json"))
+    def test_rebuilds_the_real_routine(self):
+        want = json.loads(app_file("tests", "routine.json"))
         days = []
         for d in want["days"]:
             slots = []
@@ -151,7 +151,7 @@ class Build(unittest.TestCase):
         self.assertEqual(r["block"]["start"], "2027-01-04")  # next Monday
         self.assertEqual(r["block"]["phases"], ["full"] * 4)
         self.assertEqual(len(assumed), 5)
-        self.assertGreater(r["version"], json.loads(app_file("data", "routine.json"))["version"])
+        self.assertGreater(r["version"], json.loads(app_file("tests", "routine.json"))["version"])
 
     def test_start_can_be_today(self):
         d = draft()

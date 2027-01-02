@@ -1,5 +1,5 @@
 // Shared interface pieces: text helpers, icons, bottom sheet, messages, pickers.
-import { S, exs, eq, adopt } from './store.js';
+import { S, exs, eq, adopt, libraryName } from './store.js';
 import { stackOf, cablePlate, fmt, setupHint, weightText, EQUIP_NAMES } from './equipment.js';
 import { MUSCLES } from './stats.js';
 import { isAndroid } from './native.js';
@@ -160,7 +160,7 @@ export const hasGif = (id) => !isAndroid && !!S.library[id]?.gif;
 export const webLink = (text, url) => (isAndroid ? `${text} (${url.replace('https://', '')})` : `<a href="${url}" target="_blank" rel="noopener">${text}</a>`);
 export function gifSheet(id) {
   const { gif, similar, en } = S.library[id];
-  const name = exs()[id]?.name ?? S.library[id].name;
+  const name = exs()[id]?.name ?? libraryName(S.library[id]);
   openSheet(`${sheetHead(name, norm(en) === norm(name) ? '' : en)}<div class="gif"><img src="${GIFS}${gif}.gif" width="180" height="180" alt="${esc(en)}" referrerpolicy="no-referrer"></div>
     ${similar ? '<p class="muted small">This GIF shows a similar variation, not exactly this exercise.</p>' : ''}<p class="muted small credit">GIF: ${webLink('AscendAPI (ExerciseDB)', 'https://ascendapi.com')}</p>`);
   const img = dlg().querySelector('.gif img');
@@ -192,16 +192,17 @@ export function exerciseSheet(title, { first = [], allowNew = false } = {}) {
   return new Promise((resolve) => {
     let out = null;
     const names = new Set(Object.values(exs()).map((e) => norm(e.name)));
-    const all = [...Object.values(exs()), ...Object.values(S.library).filter((e) => !exs()[e.id] && !names.has(norm(e.name)))].sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    const english = (e) => S.library[e.id]?.en ?? '';
-    const row = (e) => `<button class="row" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><small>${english(e) ? `${esc(english(e))}<br>` : ''}${EQUIP_NAMES[e.equip]}${e.primary ? `, ${MUSCLES[e.primary].toLowerCase()}` : ''}</small></span></button>`;
+    const others = Object.values(S.library).map((e) => ({ ...e, name: libraryName(e) })).filter((e) => !exs()[e.id] && !names.has(norm(e.name)));
+    const all = [...Object.values(exs()), ...others].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    const translated = (e) => S.library[e.id]?.[S.settings.lang === 'en' ? 'name' : 'en'] ?? '';
+    const row = (e) => `<button class="row" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><small>${translated(e) ? `${esc(translated(e))}<br>` : ''}${EQUIP_NAMES[e.equip]}${e.primary ? `, ${MUSCLES[e.primary].toLowerCase()}` : ''}</small></span></button>`;
     openSheet(`${sheetHead(title)}<input class="search" type="search" placeholder="Search exercises" aria-label="Search exercises"><div class="list" id="ex-list"></div>${allowNew ? '<button class="btn" id="ex-new">Create a new exercise</button>' : ''}`, { closed: () => resolve(out) });
     const list = document.getElementById('ex-list');
     const input = dlg().querySelector('input');
     const draw = () => {
       const q = norm(input.value), words = q.split(/\s+/);
       const top = q ? [] : first.map((id) => exs()[id]).filter(Boolean);
-      const rest = all.filter((e) => !top.includes(e) && words.every((w) => norm(`${e.name} ${english(e)}`).includes(w)));
+      const rest = all.filter((e) => !top.includes(e) && words.every((w) => norm(`${e.name} ${translated(e)}`).includes(w)));
       list.innerHTML = `${top.length ? `<h3>Suggested</h3>${top.map(row).join('')}<h3>All exercises</h3>` : ''}${rest.map(row).join('') || '<p class="muted">No exercise with that name.</p>'}`;
     };
     input.oninput = draw;
@@ -232,5 +233,7 @@ export const field = (label, name, value, attrs = 'inputmode="numeric"') => `<la
 export const pick = (label, name, opts, cur) => `<label><span>${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 export const toggle = (label, name, on, sub = '') => `<label class="toggle"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" name="${name}" ${on ? 'checked' : ''}></label>`;
 
+/** "Day 1: Push". A day that is only called "Day 1" is not written twice. */
+export const dayTitle = (d) => (/^(Day|Día) \d+$/.test(d.name) ? d.name : `${S.settings.lang === 'en' ? 'Day' : 'Día'} ${d.number}: ${d.name}`);
 export const topBar = (title, { back = true, right = '' } = {}) => `<header class="top">${back ? `<button class="round" data-act="back" aria-label="Back">${icon('back')}</button>` : ''}<h1>${esc(title)}</h1>${right}</header>`;
 export const stretchList = (items) => `<div class="checks">${items.map((s) => `<label><input type="checkbox"><span><b>${esc(s.name)}</b><small>${esc(s.dose)}</small></span></label>`).join('')}</div>`;

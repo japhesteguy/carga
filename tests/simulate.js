@@ -2,7 +2,7 @@
 // Browser console on localhost only: (await import('./tests/simulate.js')).simulate('2027-01-20')
 // It ERASES the data in this browser first.
 import { S, app, load, startWorkout, finishActive, save, exOf } from '../js/store.js';
-import { replaceAll } from '../js/db.js';
+import { useSample } from './sample.js';
 import { ladder, floorTo } from '../js/equipment.js';
 
 const START = { dumbbell: 16, barbell: 40, ez: 25, tbar: 25, legpress: 100, machine: 36, cable: 14.7, bodyload: 0, heels: 0 };
@@ -11,8 +11,7 @@ export async function simulate(until, { seed = 11 } = {}) {
   if (!/^(127\.0\.0\.1|(.+\.)?localhost)$/.test(location.hostname)) throw new Error('Only for local tests');
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const realNow = Date.now;
-  const equipment = { barWeight: 20, ezWeight: 10, smallestPlate: 2.5, dumbbellMax: 60, dial: true, cableShuffled: true }; // as phones saved it before each gym had its own weights
-  await replaceAll({ kv: { settings: { equipment } }, workouts: [] });
+  await useSample();
   await load();
   const problems = [];
   const max = {}; // true one-rep max per exercise, growing slowly

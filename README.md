@@ -22,9 +22,9 @@ GitHub builds it after each push (`.github/workflows/android.yml`). Install new 
 ## Change the routine
 
 - Small changes: Routine tab in the app.
-- New block: `py tools/build_routine.py "<routine.xlsx>" <version> <start date, YYYY-MM-DD>`, using a higher version number each time.
+- New block: `py tools/build_routine.py "<routine.xlsx>" <version> <start date, YYYY-MM-DD>`, using a higher version number each time. It writes `carga-routine.json`, which stays out of GitHub. Load it in Settings, New routine, **Load a routine file**.
 
-- Anyone else's routine: the Claude skill in `skills/carga-routine` turns a photo, spreadsheet or text into a routine file. Load it in Settings, **Load routine file**.
+- Anyone else's routine: the Claude skill in `skills/carga-routine` turns a photo, spreadsheet or text into a routine file. Load it the same way.
 
 Warm-up sets show as a yellow W above set 1 and never count towards progression, records or volume. Change how many in Routine, on each exercise. For a new block, check `WARM` in `tools/build_routine.py`.
 
@@ -43,5 +43,5 @@ After any change to the files, raise `VERSION` in `sw.js`. Installed phones then
 - All browser tests: `py tools/run_tests.py`. It uses a hidden Chrome or Edge with an empty profile.
 - Android build and tests: `powershell -ExecutionPolicy Bypass -File tools/android.ps1 testReleaseUnitTest assembleRelease`. The tools are in `%USERPROFILE%\android-tools`.
 - Only the progression rules: http://localhost:8765/tests/index.html
-- Tests of the routine skill: `py tests/skill_routine_test.py`. Run them after changing muscles, equipment or `data/routine.json`.
+- Tests of the routine skill: `py tests/skill_routine_test.py`. Run them after changing muscles, equipment or `tests/routine.json`, the routine the tests use.
 - `tests/flow.js` uses the whole app like a person would. Run by hand, it erases the data of that browser.

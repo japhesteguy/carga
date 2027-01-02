@@ -1,4 +1,4 @@
-"""Turn the routine spreadsheet into data/routine.json.
+"""Turn the routine spreadsheet into carga-routine.json, a file to load in Settings.
 
 Usage: py tools/build_routine.py "<routine.xlsx>" <version> <block start, YYYY-MM-DD>
 
@@ -221,8 +221,7 @@ def main():
         days.append(dict(id=f"d{d}", number=d, name=DAY_NAMES[d - 1], weekday=weekday, slots=slots, **stretch))
     routine = dict(version=version, name="Estética e hipertrofia", block=dict(start=start, phases=PHASES),
                    exercises=EXERCISES, days=days)
-    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "routine.json")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
+    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "carga-routine.json")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(routine, f, ensure_ascii=False, indent=1)
     for day in days:
@@ -231,6 +230,7 @@ def main():
         for s in day["slots"]:
             print(f"  {s['ex']:<22} {s['sets']}x{s['lo']}-{s['hi']} rpe {s['rpe']} last {s['rpeLast']} "
                   f"rest {s['rest']}{' optional' if s['optional'] else ''} | {s['note']}")
+    print(f"{out}\nLoad it in Settings, New routine, Load a routine file.")
 
 
 main()

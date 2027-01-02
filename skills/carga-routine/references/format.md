@@ -129,7 +129,7 @@ Tell the person about each of these, in a few words.
 
 ## The final file
 
-The script writes it, so you only need this to read one: `version`, `name`, `block` (`start`, `phases`), `exercises` by id, and `days` with `slots`, `warmup` and `cooldown`. Weekdays are numbers with Sunday as 0. Rest is in seconds. `version` is the date as a number, which keeps the app from offering its built-in routine as a newer one.
+The script writes it, so you only need this to read one: `version`, `name`, `block` (`start`, `phases`), `exercises` by id, and `days` with `slots`, `warmup` and `cooldown`. Weekdays are numbers with Sunday as 0. Rest is in seconds. `version` is the date as a number: when two phones are joined with a backup, the routine with the higher one stays.
 
 To check a file made elsewhere:
 

@@ -3,7 +3,7 @@ import { readAnswer, buildRoutine, checkFile } from '../js/draft.js';
 import { checkRoutine, checkBackup } from '../js/store.js';
 
 const json = async (path) => (await fetch(path)).json();
-const [cases, library, real] = await Promise.all([json('drafts.json'), json('../data/exercises.json'), json('../data/routine.json')]);
+const [cases, library, real] = await Promise.all([json('drafts.json'), json('../data/exercises.json'), json('routine.json')]);
 const opts = { library, lang: 'en', today: new Date(2027, 0, 1) };
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
